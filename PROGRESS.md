@@ -55,3 +55,11 @@ Optical playback is high priority: prototype PS1/PS2 direct play early and verif
 Primary upstream documentation, source and repository metadata were reviewed, including the archived Mesen2 status and DuckStation current license. Recommendations are provisional integration choices, not benchmark results. Validation for this chapter: Markdown formatting and local link checks; no application tests rerun for documentation-only changes. No SSH or target changes.
 
 Next local emulator work: evaluate the detector with representative permitted test media and confirm CLI/license/Arch packaging for the first rollout wave before adding engine support. The existing target-session validation backlog remains open.
+
+## Emulator implementation — native discovery chapter
+
+Implemented native emulator catalogue, runtime emulators.toml parsing, structured rpcli detection and an isoinfo ISO-layout fallback. The generated synthetic PS2 ISO test uses the real installed genisoimage/isoinfo tools and a misleading filename; it passes. Added notify folder watching with periodic reconciliation, stable-file checks, grouped CUE/GDI/M3U handling, PS3 folder recognition, cached probes, persisted platform overrides and literal native emulator launching. UDisks2 enumerates inserted optical media and provides eject; configured direct-disc arguments launch the emulator against the device. Sway emulator workspace joins existing last-window recovery.
+
+Validation: `cargo test --manifest-path src-tauri/Cargo.toml --offline` passed 43 tests, including 18 dedicated emulation tests. Source output/schema was inspected against upstream rom-properties. Its executable is not installed here and upstream source downloads failed; broad rpcli format recognition remains unverified. Frontend type/build check passed while the controller UI integration is being completed. No emulator/game/physical-disc or target-session test is claimed. No SSH.
+
+Next chapter: complete controller media UI regression coverage, ship runtime configuration examples, extend copied-native execution checks, build the release executable and document actual support boundaries. Experimental/machine-specific catalogue profiles require explicit configuration; the catalogue is not a certification of all games or formats.

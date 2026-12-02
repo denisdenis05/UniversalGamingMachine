@@ -1,4 +1,3 @@
-//! Explicit, user-maintained launchers. No game discovery or shell interpreter.
 use serde::{Deserialize, Serialize};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -27,7 +26,6 @@ struct Entry {
     args: Vec<String>,
     #[serde(default)]
     env: BTreeMap<String, String>,
-    /// A disc/image/executable whose absence makes this entry unavailable.
     requires: Option<PathBuf>,
 }
 fn local_source() -> Source {
@@ -46,11 +44,20 @@ pub struct PublicEntry {
     source: Source,
     available: bool,
     unavailable_reason: Option<String>,
+    platform: Option<String>,
+    platform_label: Option<String>,
+    engine: Option<String>,
+    optical: bool,
+    evidence: Option<String>,
+    experimental: bool,
 }
 #[derive(Serialize)]
 pub struct Snapshot {
     entries: Vec<PublicEntry>,
     path: String,
+    diagnostics: Vec<String>,
+    scanning: bool,
+    emulator_configuration_path: String,
 }
 fn path() -> Result<PathBuf, String> {
     let root = dirs::config_dir().ok_or("No XDG configuration directory available")?;
@@ -66,7 +73,8 @@ fn parse(text: &str) -> Result<Library, String> {
     }
     let mut ids = HashSet::new();
     for entry in &library.entries {
-        if entry.id.is_empty()
+        if entry.id.starts_with("media-")
+            || entry.id.is_empty()
             || entry.id.len() > 80
             || !entry
                 .id
@@ -136,22 +144,46 @@ fn unavailable(entry: &Entry) -> Option<String> {
 }
 #[tauri::command]
 pub fn library_list() -> Result<Snapshot, String> {
+    let discovered = crate::emulation::snapshot();
+    let mut entries: Vec<PublicEntry> = load()?
+        .entries
+        .into_iter()
+        .map(|entry| {
+            let reason = unavailable(&entry);
+            PublicEntry {
+                id: entry.id,
+                title: entry.title,
+                source: entry.source,
+                available: reason.is_none(),
+                unavailable_reason: reason,
+                platform: None,
+                platform_label: None,
+                engine: None,
+                optical: false,
+                evidence: None,
+                experimental: false,
+            }
+        })
+        .collect();
+    entries.extend(discovered.games.into_iter().map(|game| PublicEntry {
+        id: game.id,
+        title: game.title,
+        source: Source::Local,
+        available: game.available,
+        unavailable_reason: game.unavailable_reason,
+        platform: game.platform,
+        platform_label: Some(game.platform_label),
+        engine: game.engine,
+        optical: game.optical,
+        evidence: Some(game.evidence),
+        experimental: game.experimental,
+    }));
     Ok(Snapshot {
+        entries,
         path: path()?.display().to_string(),
-        entries: load()?
-            .entries
-            .into_iter()
-            .map(|e| {
-                let reason = unavailable(&e);
-                PublicEntry {
-                    id: e.id,
-                    title: e.title,
-                    source: e.source,
-                    available: reason.is_none(),
-                    unavailable_reason: reason,
-                }
-            })
-            .collect(),
+        diagnostics: discovered.diagnostics,
+        scanning: discovered.scanning,
+        emulator_configuration_path: discovered.configuration_path,
     })
 }
 static LAUNCHING: AtomicBool = AtomicBool::new(false);
@@ -163,6 +195,9 @@ impl Drop for Guard {
 }
 #[tauri::command]
 pub async fn library_launch(id: String, app: tauri::AppHandle) -> Result<(), String> {
+    if id.starts_with("media-") {
+        return crate::emulation::launch(id, app).await;
+    }
     if !app
         .get_webview_window("main")
         .and_then(|w| w.is_focused().ok())

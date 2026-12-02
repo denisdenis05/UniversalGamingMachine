@@ -1,5 +1,6 @@
 mod config;
 mod controller;
+mod emulation;
 mod library;
 mod lifecycle;
 mod settings;
@@ -184,6 +185,14 @@ fn main() {
             }
         }
     }
+    if std::env::args().any(|argument| argument == "--scan-library") {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(&emulation::scan_once())
+                .expect("Media snapshot serialization")
+        );
+        return;
+    }
     // Avoid first-frame DMA-BUF import failures on multi-GPU Wayland setups.
     // Shared-memory transport keeps WebKit rendering enabled and does not affect Steam.
     if std::env::var_os("WAYLAND_DISPLAY").is_some()
@@ -219,6 +228,7 @@ fn main() {
                 focus_setup.store(window.is_focused().unwrap_or(false), Ordering::Relaxed);
             }
             lifecycle::start();
+            emulation::start(app.handle().clone());
             controller::start(app.handle().clone(), focus_setup, controller_state);
             Ok(())
         })
@@ -233,6 +243,10 @@ fn main() {
             controller_status,
             launch,
             force_close_steam,
+            emulation::emulation_refresh,
+            emulation::emulation_platforms,
+            emulation::emulation_identify,
+            emulation::emulation_eject,
             library::library_list,
             library::library_launch,
             settings::settings_snapshot,

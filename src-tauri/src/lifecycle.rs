@@ -3,7 +3,7 @@
 use std::{collections::HashMap, thread, time::Duration};
 use swayipc::{Connection, Event, EventType, Node, NodeType, WindowChange};
 
-const GAMING_WORKSPACES: [&str; 2] = ["2:steam-1", "3:steam-2"];
+const GAMING_WORKSPACES: [&str; 3] = ["2:steam-1", "3:steam-2", "4:emulators"];
 
 #[derive(Default)]
 struct Snapshot {

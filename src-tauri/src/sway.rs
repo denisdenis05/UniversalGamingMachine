@@ -170,3 +170,17 @@ mod tests {
         assert!(ids.is_empty());
     }
 }
+
+pub fn emulator_workspace() -> Result<(), String> {
+    if std::env::var_os("SWAYSOCK").is_none() {
+        return Ok(());
+    }
+    let mut connection = Connection::new().map_err(|error| error.to_string())?;
+    for result in connection
+        .run_command("workspace 4:emulators")
+        .map_err(|error| error.to_string())?
+    {
+        result.map_err(|error| error.to_string())?;
+    }
+    Ok(())
+}

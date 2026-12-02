@@ -20,6 +20,14 @@ swayipc = "4"
 log = "0.4"
 env_logger = "0.11"
 sd-notify = "0.5"
+notify = "8"
+cue_sheet = "0.3"
+shlex = "1"
+walkdir = "2"
+sha2 = "0.10"
+tempfile = "3"
+wait-timeout = "0.2"
+zbus = { version = "5", features = ["blocking"] }
 
 [profile.release]
 strip = true
