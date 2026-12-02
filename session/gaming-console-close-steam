@@ -1,0 +1,27 @@
+#!/bin/sh
+# Scoped defaults only: host Steam (1), or the dedicated rootless profile (2).
+# Custom launchers must configure their own close command instead.
+set -eu
+[ "$(id -u)" -ne 0 ] || { echo 'Run force close as the gaming user, never root.' >&2; exit 1; }
+case "${1:-}" in
+  1)
+    # procps-ng performs exact comm, UID and PID-namespace matching. The private
+    # Steam 2 PID namespace is excluded; never use an unrestricted pkill steam.
+    result=0
+    pkill --signal KILL --uid "$(id -u)" --ns "$$" --nslist pid --exact steam || result=$?
+    case "$result" in 0|1) exit 0 ;; *) exit "$result" ;; esac
+    ;;
+  2)
+    export DBX_CONTAINER_MANAGER=podman
+    result=0
+    podman container exists gaming-console-steam-2 || result=$?
+    case "$result" in 0) ;; 1) exit 0 ;; *) exit "$result" ;; esac
+    running=$(podman inspect --format '{{.State.Running}}' gaming-console-steam-2)
+    case "$running" in
+      false) exit 0 ;;
+      true) exec podman kill --signal KILL gaming-console-steam-2 ;;
+      *) echo 'Could not identify Steam 2 container state.' >&2; exit 1 ;;
+    esac
+    ;;
+  *) echo 'Usage: gaming-console-close-steam 1|2' >&2; exit 2 ;;
+esac

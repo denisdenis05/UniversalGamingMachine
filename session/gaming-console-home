@@ -1,0 +1,5 @@
+#!/bin/sh
+set -eu
+# Fixed criteria only: no controller/user-provided text enters Sway commands.
+swaymsg '[app_id="^(gaming-console|org.gamingconsole.shell)$"] focus' >/dev/null ||
+  swaymsg '[class="^gaming-console$"] focus' >/dev/null

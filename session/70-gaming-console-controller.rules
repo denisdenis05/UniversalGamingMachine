@@ -1,0 +1,7 @@
+# OPTIONAL: active local seat only; no input-group membership or world access.
+# Matches Sony DualSense (0ce6) and DualSense Edge (0df2), gamepad event node only.
+# USB normally supplies ID_VENDOR_ID; input id attributes also cover Bluetooth.
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}=="1", ATTRS{id/vendor}=="054c", ATTRS{id/product}=="0ce6", TAG+="uaccess", SYMLINK+="input/gaming-console-dualsense"
+SUBSYSTEM=="input", KERNEL=="event*", ENV{ID_INPUT_JOYSTICK}=="1", ATTRS{id/vendor}=="054c", ATTRS{id/product}=="0df2", TAG+="uaccess", SYMLINK+="input/gaming-console-dualsense"
+# uinput permits creation of virtual devices. Install this only for the opt-in hook.
+SUBSYSTEM=="misc", KERNEL=="uinput", TAG+="uaccess"

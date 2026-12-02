@@ -1,0 +1,6 @@
+# OPT-IN alongside evsieve global home. Run after Valve's 60-steam-input.rules,
+# before 73-seat-late.rules. Only DualSense/Edge raw HID nodes are restricted.
+# Steam must use the forwarded evdev pad, where PS has already been removed.
+# This intentionally disables direct Sony HID features (gyro/adaptive triggers).
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", KERNELS=="*054C:0CE6*", TAG-="uaccess", OWNER:="root", GROUP:="root", MODE:="0600"
+SUBSYSTEM=="hidraw", KERNEL=="hidraw*", KERNELS=="*054C:0DF2*", TAG-="uaccess", OWNER:="root", GROUP:="root", MODE:="0600"

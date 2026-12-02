@@ -1,0 +1,221 @@
+.settingsPage {
+  width: min(96rem, 100%);
+  height: 100%;
+  margin: auto;
+  padding: 1.5rem 1rem;
+  text-align: left;
+}
+.heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+}
+.heading h1 {
+  font-size: 3.3rem;
+  font-weight: 400;
+  margin: 0.5rem 0 0;
+}
+.eyebrow {
+  color: var(--muted);
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 16rem minmax(0, 1fr);
+  gap: 4rem;
+  height: calc(100% - 9rem);
+}
+.sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.category {
+  padding: 1.2rem 1.5rem;
+  text-align: left;
+  font-size: 1.45rem;
+  color: var(--muted);
+  border-radius: 0.4rem;
+  border-left: 3px solid transparent;
+}
+.selected {
+  color: var(--text);
+  border-left-color: var(--accent);
+  background: #8bdcff0a;
+}
+.content {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 0.25rem 0.4rem 1rem;
+  scrollbar-width: thin;
+}
+.content h2 {
+  font-size: 2rem;
+  font-weight: 450;
+  margin: 0 0 1.2rem;
+}
+.sectionTitle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+.sectionTitle h2 {
+  margin: 0;
+}
+.muted {
+  color: var(--muted);
+  font-size: 1.2rem;
+  line-height: 1.6;
+}
+.button {
+  background: #a4c6ec0d;
+  padding: 0.8rem 1.2rem;
+  border-radius: 0.35rem;
+  font-size: 1.1rem;
+}
+.row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1.2rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid #ffffff0b;
+  border-radius: 0.3rem;
+}
+.row strong {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 450;
+  overflow-wrap: anywhere;
+}
+.row small {
+  display: block;
+  margin-top: 0.4rem;
+  color: var(--muted);
+  font-size: 1rem;
+}
+.state {
+  color: var(--accent);
+  font-size: 1.05rem;
+  white-space: nowrap;
+}
+.category:global(.is-focused),
+.button:global(.is-focused),
+.row:global(.is-focused),
+.key:global(.is-focused) {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  background: #8bdcff16;
+  color: var(--text);
+}
+.button[aria-disabled="true"],
+.row[aria-disabled="true"] {
+  opacity: 0.5;
+}
+.notice {
+  color: var(--muted);
+  padding: 1.5rem 0;
+  font-size: 1.2rem;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.message {
+  min-height: 2rem;
+  margin-top: 1.5rem;
+  color: var(--accent);
+  font-size: 1.05rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.fine {
+  color: var(--muted);
+  font-size: 0.95rem;
+  line-height: 1.5;
+  margin-top: 1.5rem;
+}
+.about {
+  margin: 0;
+}
+.about div {
+  padding: 1rem 0;
+  display: grid;
+  grid-template-columns: 14rem 1fr;
+  gap: 1rem;
+  border-bottom: 1px solid #ffffff0b;
+}
+.about dt {
+  color: var(--muted);
+}
+.about dd {
+  margin: 0;
+  font-size: 1.2rem;
+}
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  background: #040812e8;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+}
+.keyboardDialog {
+  width: min(64rem, 94vw);
+  background: #101a2b;
+  border-radius: 0.8rem;
+  padding: 2rem;
+  box-shadow: 0 2rem 7rem #0008;
+}
+.keyboardDialog h2 {
+  font-size: 2rem;
+  margin: 0.6rem 0 1rem;
+}
+.password {
+  display: block;
+  height: 3.5rem;
+  overflow: hidden;
+  padding: 0.8rem 1rem;
+  font-size: 1.2rem;
+  background: #0003;
+  color: var(--muted);
+  border-radius: 0.3rem;
+  margin-bottom: 1.2rem;
+  white-space: nowrap;
+}
+.keyGrid {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0.45rem;
+}
+.key {
+  min-height: 3rem;
+  font-size: 1.35rem;
+  background: #ffffff08;
+  border-radius: 0.3rem;
+}
+.keyboardTools,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.7rem;
+  margin-top: 1rem;
+}
+.actions {
+  justify-content: flex-end;
+  margin-top: 1.4rem;
+}
+@media (max-width: 900px) {
+  .layout {
+    grid-template-columns: 11rem minmax(0, 1fr);
+    gap: 2rem;
+  }
+  .state {
+    white-space: normal;
+  }
+}

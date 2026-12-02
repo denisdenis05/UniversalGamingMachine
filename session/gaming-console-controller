@@ -1,0 +1,18 @@
+#!/bin/sh
+set -eu
+controller_node=${GAMING_CONSOLE_CONTROLLER:-/dev/input/gaming-console-dualsense}
+if [ ! -c "$controller_node" ] || [ ! -r "$controller_node" ]; then
+  echo "DualSense event node not readable: $controller_node (see controller setup)" >&2
+  exit 1
+fi
+if [ ! -w /dev/uinput ]; then echo '/dev/uinput not writable; see scoped uaccess rule' >&2; exit 1; fi
+properties=$(udevadm info --query=property --name="$controller_node")
+if ! printf '%s\n' "$properties" | grep -qx 'ID_INPUT_JOYSTICK=1'; then
+  echo 'Refusing to grab a node that is not identified as a gamepad' >&2; exit 1
+fi
+# Narrow scope is supplied by the Sony-only udev symlink or explicit controller path.
+# Virtual pad retains ordinary axes/buttons. Strip unsupported FF capabilities so
+# clients cannot block uploading effects. systemd recreates it after reconnect.
+exec evsieve --input "$controller_node" grab persist=exit \
+  --hook btn:mode exec-shell="/usr/local/libexec/gaming-console-home" \
+  --withhold --block ff --output name=Gaming-Console-Gamepad

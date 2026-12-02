@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+if [ "${1:-}" = --inside-bus ]; then shift; else
+  if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
+    exec dbus-run-session -- "$0" --inside-bus
+  fi
+fi
+export XDG_CURRENT_DESKTOP=sway
+export XDG_SESSION_DESKTOP=gaming-console
+export XDG_SESSION_TYPE=wayland
+cleanup() {
+  systemctl --user stop gaming-console-shell.service gaming-console-home.service || true
+  systemctl --user unset-environment SWAYSOCK WAYLAND_DISPLAY DISPLAY || true
+}
+trap cleanup EXIT HUP INT TERM
+sway --config /usr/local/share/gaming-console/sway.conf "$@"

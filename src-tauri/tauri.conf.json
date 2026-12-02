@@ -1,0 +1,38 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Gaming Console",
+  "version": "0.1.0",
+  "identifier": "org.gamingconsole.shell",
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "Gaming Console",
+        "width": 1920,
+        "height": 1080,
+        "minWidth": 960,
+        "minHeight": 540,
+        "decorations": false,
+        "fullscreen": true,
+        "visible": false,
+        "backgroundColor": "#080d19"
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; script-src 'self'"
+    },
+    "enableGTKAppId": true
+  },
+  "bundle": {
+    "active": false,
+    "targets": ["appimage"],
+    "category": "Game",
+    "shortDescription": "A controller-first Sway gaming shell"
+  }
+}

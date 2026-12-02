@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Gaming Console
+Comment=Controller-first gaming session powered by Sway
+Exec=/usr/local/bin/gaming-console-session
+TryExec=/usr/local/bin/gaming-console-session
+Type=Application

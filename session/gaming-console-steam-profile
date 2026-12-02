@@ -1,0 +1,19 @@
+#!/bin/sh
+# Rootless profile isolation belongs to Distrobox/Podman, never the frontend.
+set -eu
+profile=${1:-}
+case "$profile" in 1|2) ;; *) echo 'Usage: gaming-console-steam-profile 1|2' >&2; exit 2;; esac
+cd "$HOME"
+export DBX_CONTAINER_MANAGER=podman
+profile_root=${XDG_DATA_HOME:-$HOME/.local/share}/gaming-console/steam-$profile
+container=gaming-console-steam-$profile
+if ! command -v distrobox >/dev/null 2>&1 || ! command -v podman >/dev/null 2>&1; then
+  echo "Steam $profile requires Distrobox/Podman and one-time setup: scripts/setup-steam-profile.sh $profile" >&2; exit 1
+fi
+if [ ! -f "$profile_root/.console-profile-ready" ] || ! podman container exists "$container"; then
+  echo "Steam $profile has not been prepared. Run scripts/setup-steam-profile.sh $profile as your gaming user." >&2; exit 1
+fi
+# Do not inherit host Steam/XDG paths into the separate account's home.
+set -- env -u XDG_CONFIG_HOME -u XDG_DATA_HOME -u XDG_CACHE_HOME -u XDG_STATE_HOME -u STEAM_COMPAT_CLIENT_INSTALL_PATH -u STEAM_COMPAT_DATA_PATH
+if [ -n "${DRI_PRIME:-}" ]; then set -- "$@" "DRI_PRIME=$DRI_PRIME"; fi
+exec distrobox enter --name "$container" --no-tty --no-workdir -- "$@" steam -bigpicture

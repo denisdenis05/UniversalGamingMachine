@@ -1,0 +1,11 @@
+[Unit]
+Description=Gaming Console opt-in DualSense home shortcut (evsieve)
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+EnvironmentFile=-%E/gaming-console/controller.env
+ExecStart=/usr/local/libexec/gaming-console-controller
+Restart=always
+RestartSec=3
+# Do not use PrivateDevices: this existing utility requires event + uinput access.

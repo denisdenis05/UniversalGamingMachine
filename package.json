@@ -1,0 +1,33 @@
+{
+  "name": "gaming-console",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "tsc --noEmit && vite build",
+    "tauri": "tauri",
+    "build:native": "tauri build --no-bundle",
+    "test": "vitest run",
+    "test:ui": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource/inter": "^5",
+    "@noriginmedia/norigin-spatial-navigation": "^3",
+    "@tauri-apps/api": "^2",
+    "motion": "^12",
+    "react": "^19",
+    "react-dom": "^19"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1",
+    "@tauri-apps/cli": "^2",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@vitejs/plugin-react": "^5",
+    "prettier": "^3.10.1",
+    "typescript": "^5",
+    "vite": "^7",
+    "vitest": "^5.1.2"
+  }
+}

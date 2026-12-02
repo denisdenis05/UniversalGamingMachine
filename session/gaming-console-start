@@ -1,0 +1,17 @@
+#!/bin/sh
+set -eu
+# Run inside Sway. Only import variables that actually exist (XWayland may be lazy).
+for name in WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_CONFIG_HOME; do
+  if printenv "$name" >/dev/null 2>&1; then
+    dbus-update-activation-environment --systemd "$name"
+    systemctl --user import-environment "$name"
+  fi
+done
+# reset-failed may fail for units never loaded before this first login.
+systemctl --user reset-failed gaming-console-shell.service || true
+systemctl --user start --no-block gaming-console-shell.service
+# Do not leave home disabled just because a first-login reset-failed was unsuccessful.
+if [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/gaming-console/enable-global-home" ]; then
+  systemctl --user reset-failed gaming-console-home.service || true
+  systemctl --user start --no-block gaming-console-home.service || logger -t gaming-console 'Global home service could not be started; inspect the user journal'
+fi

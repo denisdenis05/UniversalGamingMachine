@@ -1,0 +1,35 @@
+# Copy to ~/.config/gaming-console/config.toml. Restart the shell after editing.
+# Commands use direct executable + argument arrays, never implicit shell parsing.
+# For scripts use an absolute program path; arguments are literal strings.
+# Steam 1 uses the host installation; Steam 2 uses a separate rootless Distrobox.
+# Prepare profile 2 once as the gaming user: ./scripts/setup-steam-profile.sh 2
+# Both launchers remain replaceable with your own scripts/external environments.
+[[steam]]
+name = "1"
+program = "steam"
+args = ["-bigpicture"]
+# Force close is explicitly scoped to this host Steam environment. Custom
+# launchers must supply their own matching close operation or omit this section.
+[steam.force_close]
+program = "/usr/local/libexec/gaming-console-close-steam"
+args = ["1"]
+# Optional EXACT window metadata. Inspect with: swaymsg -t get_tree
+# Only configure this when it reliably identifies this environment.
+# [steam.window]
+# class = "Steam"
+# workspace = "2:steam-1"
+
+[[steam]]
+name = "2"
+program = "/usr/local/libexec/gaming-console-steam-profile"
+args = ["2"]
+[steam.force_close]
+program = "/usr/local/libexec/gaming-console-close-steam"
+args = ["2"]
+# [steam.window]
+# app_id = "my-isolated-steam"
+# workspace = "3:steam-2"
+
+# GPU pinning example (set under EACH launcher, using your GPU's PCI address):
+# [steam.env]
+# DRI_PRIME = "pci-0000_03_00_0!"

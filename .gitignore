@@ -1,0 +1,33 @@
+node_modules/
+dist/
+src-tauri/target/
+src-tauri/gen/
+test-results/
+playwright-report/
+*.log
+
+# Generated build, screenshot and verification artifacts (retained locally).
+artifacts/
+coverage/
+*.tsbuildinfo
+
+# Local configuration and credentials; keep documented examples versioned.
+.env
+.env.*
+!.env.example
+!.env.*.example
+secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Editor and OS temporary files.
+.idea/
+.vscode/
+*~
+*.swp
+.DS_Store
+
+__pycache__/
+*.pyc

@@ -1,0 +1,12 @@
+# Copy to ~/.config/gaming-console/library.toml.
+# An empty file is an empty collection. No automatic discovery is performed.
+# Uncomment and replace the example fields with YOUR installed game.
+# [[entries]]
+# id = "my-game"                  # Unique letters/numbers/-/_ only
+# title = "Your installed game"
+# source = "local"                # local, steam1 or steam2 (label only)
+# program = "/absolute/path/to/your-launcher"
+# args = ["--fullscreen"]         # Literal arguments, no shell expansion
+# requires = "/absolute/path/to/required/game.iso" # Optional availability check
+# [entries.env]
+# DRI_PRIME = "pci-0000_03_00_0!"  # Optional environment, passed only to this game

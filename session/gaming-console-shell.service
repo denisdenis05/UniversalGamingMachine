@@ -1,0 +1,17 @@
+[Unit]
+Description=Gaming Console shell
+StartLimitIntervalSec=30
+StartLimitBurst=5
+
+[Service]
+Type=notify
+NotifyAccess=main
+TimeoutStartSec=25
+ExecStart=/usr/local/bin/gaming-console
+Restart=on-failure
+RestartSec=2
+# Games launched by the shell must survive a shell restart.
+KillMode=process
+Environment=RUST_LOG=gaming_console=info
+
+# Started explicitly by the gaming session; never enabled for ordinary desktops.
