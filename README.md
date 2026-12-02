@@ -159,6 +159,8 @@ python3 scripts/check-native.py
 
 Set `CHROMIUM_PATH` to use a different local Chromium executable. Playwright starts and stops its own development server only for tests. The production executable never starts that server. Browser Gamepad API is a standard-mapped development fallback. Production input is native gilrs, avoiding WebKit Gamepad API availability differences. Sway integration degrades to normal desktop launching when `SWAYSOCK` is absent.
 
+Future emulator integration, automatic media identification and optical-disc playback are tracked in the [roadmap](ROADMAP.md), with [researched emulator choices and media constraints](docs/emulation-research.md). These are planned features.
+
 Additional deliverables:
 
 - [Architecture and dependency decisions](docs/architecture.md)

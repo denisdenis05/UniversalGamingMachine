@@ -45,3 +45,13 @@ Existing source predates the new quality skill and includes abbreviated names, i
 - Library source configuration is edited externally. Discovery, artwork, emulator integration and optical-media support remain unimplemented.
 
 Next: when the user authorizes target work, deploy the reviewed build without disturbing the current input route, validate Steam exit recovery and both scoped close commands, then test controller settings against real radio services. Read the current user instruction before any remote access.
+
+## Emulator and media research chapter — 3 December 2026
+
+Completed documentation-only research and added root `ROADMAP.md` plus `docs/emulation-research.md`. The shortlist spans Sony PS1–PS4/PSP/Vita, original Xbox/360, Nintendo generations, Sega, arcade, retro consoles and computers, with phased priorities and explicit experimental/watchlist status. Researched content-based identification via existing rom-properties/rpcli and complementary readers; PS2 automatic import must use boot-layout evidence rather than the ISO extension.
+
+Optical playback is high priority: prototype PS1/PS2 direct play early and verify the current RPCS3 Linux optical/decryption route. Existing RetroArch transport and UDisks2 are integration candidates. Specialized GameCube/Wii dumping support is documented separately from unproven direct streaming. No emulator or media support was implemented, installed or claimed tested.
+
+Primary upstream documentation, source and repository metadata were reviewed, including the archived Mesen2 status and DuckStation current license. Recommendations are provisional integration choices, not benchmark results. Validation for this chapter: Markdown formatting and local link checks; no application tests rerun for documentation-only changes. No SSH or target changes.
+
+Next local emulator work: evaluate the detector with representative permitted test media and confirm CLI/license/Arch packaging for the first rollout wave before adding engine support. The existing target-session validation backlog remains open.

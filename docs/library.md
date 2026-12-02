@@ -39,3 +39,7 @@ artwork, scanning or search. Configure entries with a text editor. Manual launch
 integration and real-controller behavior still require testing with the installed
 game/environment; the source tests cover parsing, duplicate IDs, literal arguments
 and missing required media.
+
+## Planned emulator and physical-media support
+
+The next Library phase adds content-based platform recognition, automatic import from configured folders, emulator selection and physical-disc availability. The current curated-only implementation does not provide these yet. See the [roadmap](../ROADMAP.md) and [emulator/media research](emulation-research.md) for the broad platform shortlist, priority direct-disc work, proposed detection flow and acceptance gates.
