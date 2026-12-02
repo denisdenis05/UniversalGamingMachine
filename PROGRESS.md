@@ -1,0 +1,47 @@
+# Gaming Console progress
+
+## Current scope and permissions
+
+Local implementation only. No SSH, server deployment, service changes or reboot occurred during this chapter. The target's last reported working native DualSense route is preserved; global PS interception remains deferred to protect gyro and other Sony features.
+
+## Completed local application chapter
+
+- Steam exit recovery: Sway window-event subscription returns to the exact shell window after the final window on the active Steam workspace closes. A delayed tree check preserves games and replacement windows and avoids stealing focus after background exits.
+- Steam Options: Options/F10 on either Steam tab opens exactly Force close steam and Back, initially focused on Back. Modal input cannot switch tabs. Closing invokes only the selected profile's trusted configured command, with a bounded native wait and scoped host/container helpers.
+- Library: real curated XDG `library.toml` entries, availability, six entries per page, refresh and native launch by identifier. Empty configuration stays empty. No game discovery, mock catalog or metadata service.
+- Settings: controller-accessible Wi-Fi scan/connect/disconnect and radio controls through NetworkManager; Bluetooth discovery/pair/trust/connect/disconnect through BlueZ. Password keyboard and modal focus containment; Wi-Fi secrets enter nmcli over stdin. Missing services have visible errors. No automatic installation or network backend replacement.
+- Git initialized locally; Gaming Console registered in T3 Code at the existing workspace, with development, native build, test and UI test actions. No remote or new thread was created.
+- Dedicated session installation includes the scoped close helper and empty Library configuration example; staged removal retains personal configuration.
+
+## Feature-to-test evidence
+
+| Behavior                                                     | Evidence                                                                                 |
+| ------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| Input edges, repeat, dead zones, Options mapping             | `npm test`, 10 tests including settings action contracts                                 |
+| Steam exit and exact shell selection                         | Native lifecycle/Sway unit tests, included in 25 passing Rust tests                      |
+| Library validation, availability, literal launcher arguments | Native Library tests plus browser pagination/focus/launch scenario                       |
+| Settings parsing and typed native actions                    | Rust tests, frontend API tests and mocked browser Wi-Fi/Bluetooth flow                   |
+| Options focus containment and profile selection              | Browser controller/keyboard scenario; native command tests including timeout             |
+| Scoped host and container close helper                       | `python3 scripts/check-steam-close.py`, mocked utilities, no application killed          |
+| Native assets/config/launch/password boundary                | Copied production WebKit/Tauri test with harmless executables and mocked radio utilities |
+| Session install/remove and personal config preservation      | `sh scripts/check-session.sh`, isolated DESTDIR staging                                  |
+
+Commands run in this chapter: `npm test` (10 passed), `cargo test --manifest-path src-tauri/Cargo.toml` (25 passed), `npm run test:ui` (7 passed), `npm run build:native` (native executable built), `TAURI_DRIVER=/tmp/gaming-console-webdriver/bin/tauri-driver python3 scripts/check-native.py` (passed), `sh scripts/check-production.sh` (passed), `sh scripts/check-session.sh` (passed), `python3 scripts/check-steam-close.py` (passed). Detailed limitations are in `docs/testing.md`.
+
+Baseline application commit: `1475390` (`main`). The quality workflow is committed separately on `chore/gaming-console-quality`.
+
+## Quality workflow chapter
+
+Created `.agents/skills/gaming-console-quality/SKILL.md` from the actual StreamingService quality skill, adapted to React/Tauri/Sway. Root `AGENTS.md` routes implementation and review to it; a local Codex skill link enables discovery. Validation: skill-creator `quick_validate.py` passed. The workflow requires descriptive names and constants, focused code, behavior tests, progress notes and one or two local commits per completed chapter, without granting remote/push/deployment permission.
+
+Existing source predates the new quality skill and includes abbreviated names, inline literals and comments. A repository-wide compliance audit/refactor has not been performed or claimed. Apply the standards to subsequent authored/substantively changed code and track relevant debt without expanding unrelated tasks.
+
+## Unverified and deferred
+
+- Live Sway/Steam exit and foreground recovery, actual force closing each real profile and concurrent game windows need a target-session test. Unit tests and mocked native launch do not establish this.
+- Physical USB/Bluetooth DualSense, gyro/haptics, reconnect and real controller-only operation need hardware verification. PS interception is explicitly deferred.
+- Real Wi-Fi association and Bluetooth pairing were not attempted. The target previously used networkd and lacked NetworkManager; Wi-Fi UI requires a deliberately configured NetworkManager Wi-Fi backend. Do not silently replace the working Ethernet setup. Bluetooth PIN/confirmation needs an existing external pairing agent.
+- No display-manager login, cold boot, GPU/game rendering or television-distance testing occurred in this chapter.
+- Library source configuration is edited externally. Discovery, artwork, emulator integration and optical-media support remain unimplemented.
+
+Next: when the user authorizes target work, deploy the reviewed build without disturbing the current input route, validate Steam exit recovery and both scoped close commands, then test controller settings against real radio services. Read the current user instruction before any remote access.

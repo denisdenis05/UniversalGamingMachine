@@ -1,0 +1,4 @@
+interface:
+  display_name: "Gaming Console Quality"
+  short_description: "Console code quality, tests and chapter commits"
+  default_prompt: "Use $gaming-console-quality to continue the gaming console with focused tests and chapter commits."
