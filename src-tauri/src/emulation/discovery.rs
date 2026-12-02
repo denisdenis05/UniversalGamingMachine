@@ -123,8 +123,11 @@ pub fn availability(game: &Game, configuration: &Configuration) -> Option<String
     if game.optical && engine.disc_arguments.is_none() {
         return Some("Direct-disc launcher not configured for this platform".into());
     }
-    if !executable_exists(&engine.program, &engine.environment) {
-        return Some(format!("Install or configure {}", engine.program));
+    if !executable_exists(engine.program_for(game.optical), &engine.environment) {
+        return Some(format!(
+            "Install or configure {}",
+            engine.program_for(game.optical)
+        ));
     }
     if let Some(required) = engine.requires.iter().find(|required| !required.exists()) {
         return Some(format!(
@@ -233,7 +236,12 @@ fn game(
             .map(|platform| platform.label)
             .unwrap_or("Unidentified media")
             .into(),
-        engine: platform.map(|platform| configuration.engine(platform).program),
+        engine: platform.map(|platform| {
+            configuration
+                .engine(platform)
+                .program_for(disc.is_some())
+                .to_string()
+        }),
         path,
         optical: disc.is_some(),
         available: false,

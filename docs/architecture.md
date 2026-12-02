@@ -1,6 +1,6 @@
 # Architecture
 
-React renders four screens inside one Tauri WebKit window. Orbit's background and glyphs are CSS/SVG; Inter fonts and all frontend assets are bundled locally. Motion provides short tab entrance transitions and reduced-motion support. The shared `Focusable` adapter uses maintained Norigin Spatial Navigation for geometric D-pad/stick focus; it adds no component-library styling. No database or automatic game discovery exists.
+React renders four screens inside one Tauri WebKit window. Orbit's background and glyphs are CSS/SVG; Inter fonts and all frontend assets are bundled locally. Motion provides short tab entrance transitions and reduced-motion support. The shared `Focusable` adapter uses maintained Norigin Spatial Navigation for geometric D-pad/stick focus; it adds no component-library styling. No game database or online metadata service exists.
 
 | Responsibility                    | Location                            | Existing dependency                                          |
 | --------------------------------- | ----------------------------------- | ------------------------------------------------------------ |
@@ -49,8 +49,12 @@ The target uses direct native DualSense access with gilrs navigation in the shel
 
 ## Library, settings and Steam lifecycle
 
-`src/features/library/` renders curated entries from the separate XDG `library.toml`; `src-tauri/src/library.rs` validates configuration, checks availability and launches by identifier. No scanning, metadata service or game database is present.
+`src/features/library/` renders curated and detected media with shared controller focus and modal platform selection. `src-tauri/src/library.rs` retains compatible curated launchers; `src-tauri/src/emulation/` owns the catalogue, emulators.toml, bounded detector processes, media grouping, cached scans and native emulator actions. notify supplies filesystem events; a reconciliation loop handles missed events and UDisks2 optical changes. zbus provides D-Bus calls. Platform overrides are stored atomically under XDG data. No database or online metadata service is present.
 
 `src/features/settings/` owns controller-accessible Wi-Fi, Bluetooth and credential views. `src-tauri/src/settings.rs` adapts existing NetworkManager and BlueZ command-line tools using typed actions and bounded execution. Passwords enter nmcli over stdin. Missing services produce actionable errors rather than changing the host network setup.
 
 `src-tauri/src/lifecycle.rs` subscribes to Sway window events and returns to the shell when the last window on the active Steam workspace closes, with a delayed tree check to preserve replacement windows and games. Steam Options uses a focus boundary and a configured profile-specific close command in `steam_close.rs`; it never accepts arbitrary commands from the webview. See [steam-exit-recovery.md](steam-exit-recovery.md), [steam-options.md](steam-options.md), [library.md](library.md) and [settings.md](settings.md) for precise behavior and limitations.
+
+## Emulator integration dependencies
+
+notify 8 (CC0-1.0) provides inotify-backed folder events; walkdir 2 (MIT/Unlicense) provides bounded traversal; cdrom-xa 0.1 (MIT/Apache-2.0) parses CUE syntax; shlex 1 (MIT/Apache-2.0) tokenizes quoted GDI filenames; sha2 0.10 (MIT/Apache-2.0) generates stable path identifiers; tempfile 3 (MIT/Apache-2.0) provides temporary output and atomic override persistence; wait-timeout 0.2 (MIT/Apache-2.0) bounds tool execution; zbus 5 (MIT) accesses UDisks2. Verify exact dependency licenses in the lockfile/source before distribution. Existing external rpcli and isoinfo supply media inspection rather than embedding emulator/disc parsers. CUE parsing uses cdrom-xa with dedicated multi-file/security tests; broader parser behavior still needs corpus coverage. The initially evaluated GPL-only cue_sheet dependency was removed before the final build. External protocol keys and declarative catalogue identifiers/CLI strings are integration data owned by their adapters, not frontend command input.

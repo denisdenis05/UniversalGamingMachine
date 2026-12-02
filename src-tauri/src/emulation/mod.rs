@@ -12,7 +12,7 @@ use std::{
     path::Path,
     sync::{
         atomic::{AtomicBool, Ordering},
-        mpsc::{self, Sender},
+        mpsc::{self, SyncSender},
         Mutex, OnceLock, RwLock,
     },
     time::Duration,
@@ -21,12 +21,13 @@ use tauri::{Emitter, Manager};
 
 const SCAN_INTERVAL_SECONDS: u64 = 10;
 const FILE_SETTLE_MILLISECONDS: u64 = 600;
+const MAXIMUM_PENDING_EVENTS: usize = 64;
 const LAUNCH_ACKNOWLEDGEMENT_MILLISECONDS: u64 = 700;
 const LIBRARY_CHANGED_EVENT: &str = "library-changed";
 const LAUNCH_ERROR_EVENT: &str = "launch-error";
 const MAIN_WINDOW: &str = "main";
 static SNAPSHOT: OnceLock<RwLock<Snapshot>> = OnceLock::new();
-static REFRESH: OnceLock<Sender<()>> = OnceLock::new();
+static REFRESH: OnceLock<SyncSender<()>> = OnceLock::new();
 static ACTION: Mutex<()> = Mutex::new(());
 static STARTING: AtomicBool = AtomicBool::new(false);
 static FORCE_REPROBE: AtomicBool = AtomicBool::new(false);
@@ -46,7 +47,7 @@ pub fn snapshot() -> Snapshot {
 pub fn refresh() {
     FORCE_REPROBE.store(true, Ordering::SeqCst);
     if let Some(sender) = REFRESH.get() {
-        let _ = sender.send(());
+        let _ = sender.try_send(());
     }
 }
 fn scan(scanner: &mut discovery::Scanner) -> Snapshot {
@@ -69,7 +70,7 @@ pub fn scan_once() -> Snapshot {
     scan(&mut discovery::Scanner::default())
 }
 pub fn start(application: tauri::AppHandle) {
-    let (sender, receiver) = mpsc::channel();
+    let (sender, receiver) = mpsc::sync_channel(MAXIMUM_PENDING_EVENTS);
     if REFRESH.set(sender.clone()).is_err() {
         return;
     }
@@ -77,8 +78,15 @@ pub fn start(application: tauri::AppHandle) {
         let event_sender = sender.clone();
         let mut watcher =
             notify::recommended_watcher(move |event: notify::Result<notify::Event>| {
-                if event.is_ok() {
-                    let _ = event_sender.send(());
+                if event.is_ok_and(|event| {
+                    matches!(
+                        event.kind,
+                        notify::EventKind::Create(_)
+                            | notify::EventKind::Modify(_)
+                            | notify::EventKind::Remove(_)
+                    )
+                }) {
+                    let _ = event_sender.try_send(());
                 }
             })
             .ok();
@@ -120,7 +128,11 @@ pub fn start(application: tauri::AppHandle) {
             }
             let _ = receiver.recv_timeout(Duration::from_secs(SCAN_INTERVAL_SECONDS));
             std::thread::sleep(Duration::from_millis(FILE_SETTLE_MILLISECONDS));
-            while receiver.try_recv().is_ok() {}
+            for _ in 0..MAXIMUM_PENDING_EVENTS {
+                if receiver.try_recv().is_err() {
+                    break;
+                }
+            }
         }
     });
 }
@@ -271,7 +283,8 @@ pub async fn launch(identifier: String, application: tauri::AppHandle) -> Result
             })
             .collect::<Vec<_>>();
         crate::sway::emulator_workspace()?;
-        let result = std::process::Command::new(&engine.program)
+        let program = engine.program_for(game.optical).to_string();
+        let result = std::process::Command::new(&program)
             .args(arguments)
             .envs(&engine.environment)
             .current_dir(dirs::home_dir().unwrap_or_else(|| Path::new("/").into()))
@@ -288,18 +301,15 @@ pub async fn launch(identifier: String, application: tauri::AppHandle) -> Result
         match child.try_wait().map_err(|error| error.to_string())? {
             Some(status) if !status.success() => {
                 crate::sway::home();
-                Err(format!("{} exited with {status}", engine.program))
+                Err(format!("{} exited with {status}", program))
             }
-            Some(_) => {
-                crate::sway::home();
-                Ok(())
-            }
+            Some(_) => Ok(()),
             None => {
                 std::thread::spawn(move || match child.wait() {
                     Ok(status) if !status.success() => {
                         let _ = application.emit(
                             LAUNCH_ERROR_EVENT,
-                            format!("{} exited with {status}", engine.program),
+                            format!("{} exited with {status}", program),
                         );
                     }
                     Err(error) => {

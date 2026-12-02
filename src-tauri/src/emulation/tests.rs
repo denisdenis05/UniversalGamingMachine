@@ -383,3 +383,58 @@ fn experimental_and_machine_specific_profiles_require_explicit_configuration() {
     }
     assert!(Engine::for_platform(catalog::platform(PS2_PLATFORM).unwrap()).enabled);
 }
+
+#[test]
+fn shipped_emulator_configuration_is_valid() {
+    let configuration: Configuration =
+        toml::from_str(include_str!("../../../config/emulators.toml")).unwrap();
+    let configuration = configuration.validate().unwrap();
+    assert!(configuration
+        .engine(catalog::platform(PS2_PLATFORM).unwrap())
+        .disc_arguments
+        .is_some());
+}
+
+#[test]
+fn multiple_cue_files_preserve_audio_and_reject_external_text_references() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().canonicalize().unwrap();
+    stable_file(&root.join("data.bin"), "data");
+    stable_file(&root.join("audio.bin"), "audio");
+    let cue = root.join("game.cue");
+    let contents = "FILE \"data.bin\" BINARY\n TRACK 01 MODE2/2352\n INDEX 01 00:00:00\nFILE \"audio.bin\" BINARY\n TRACK 02 AUDIO\n INDEX 01 00:00:00\n";
+    stable_file(&cue, contents);
+    let inspected = media::inspect(&cue, &root).unwrap();
+    assert_eq!(inspected.dependencies.len(), 2);
+    assert_eq!(inspected.probe, root.join("data.bin"));
+    stable_file(&cue, &format!("CDTEXTFILE \"/etc/passwd\"\n{contents}"));
+    assert!(media::inspect(&cue, &root).is_err());
+}
+
+#[test]
+fn physical_ps1_selects_a_disc_capable_backend_independently_of_file_backend() {
+    let engine = Engine::for_platform(catalog::platform("ps1").unwrap());
+    assert_eq!(engine.program_for(false), "retroarch");
+    assert_eq!(engine.program_for(true), "duckstation-qt");
+    assert!(engine
+        .disc_arguments
+        .unwrap()
+        .contains(&catalog::DEVICE_PLACEHOLDER.to_string()));
+}
+
+#[test]
+fn gdi_groups_quoted_tracks_and_rejects_mismatched_counts_and_unsafe_paths() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().canonicalize().unwrap();
+    stable_file(&root.join("Data track.bin"), "synthetic track");
+    let descriptor = root.join("game.gdi");
+    stable_file(&descriptor, "1\n1 0 4 2352 \"Data track.bin\" 0\n");
+    let inspected = media::inspect(&descriptor, &root).unwrap();
+    assert_eq!(inspected.probe, descriptor);
+    assert_eq!(inspected.dependencies, vec![root.join("Data track.bin")]);
+    assert_eq!(media::candidates(&[root.clone()]).0.len(), 1);
+    stable_file(&descriptor, "2\n1 0 4 2352 \"Data track.bin\" 0\n");
+    assert!(media::inspect(&descriptor, &root).is_err());
+    stable_file(&descriptor, "1\n1 0 4 2352 /etc/passwd 0\n");
+    assert!(media::inspect(&descriptor, &root).is_err());
+}

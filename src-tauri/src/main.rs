@@ -185,6 +185,14 @@ fn main() {
             }
         }
     }
+    if std::env::args().any(|argument| argument == "--list-emulators") {
+        println!(
+            "{}",
+            serde_json::to_string_pretty(emulation::catalog::PLATFORMS)
+                .expect("Emulator catalogue serialization")
+        );
+        return;
+    }
     if std::env::args().any(|argument| argument == "--scan-library") {
         println!(
             "{}",

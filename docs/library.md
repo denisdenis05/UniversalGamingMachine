@@ -1,8 +1,6 @@
-# Curated Library
+# Library
 
-The Library now shows real, explicitly configured launchers. It never scans Steam,
-ROM directories or optical drives and never displays sample games. An empty or
-missing file produces an empty collection with setup instructions.
+The Library combines real, explicitly configured launchers with discovered emulator media and inserted optical discs. It never displays sample games. See [emulator setup](emulators.md) for automatic discovery; the sections below describe the compatible curated launcher file.
 
 Copy `config/library.toml` to `$XDG_CONFIG_HOME/gaming-console/library.toml`
 (default `~/.config/gaming-console/library.toml`). Uncomment the template and use
@@ -34,12 +32,11 @@ requests accept only an entry ID, resolving executable arguments from the file.
 Native launches require the shell to be focused. Availability is checked again
 before launch. Launch failures use the shell's controller-dismissible dialog.
 
-There is currently no on-screen entry editor, discovery, metadata downloading,
-artwork, scanning or search. Configure entries with a text editor. Manual launch
+There is currently no on-screen curated-entry editor, artwork downloading or search. Configure curated entries with a text editor; discovered media has a controller-accessible platform chooser. Manual launch
 integration and real-controller behavior still require testing with the installed
 game/environment; the source tests cover parsing, duplicate IDs, literal arguments
 and missing required media.
 
-## Planned emulator and physical-media support
+## Emulator and physical-media support
 
-The next Library phase adds content-based platform recognition, automatic import from configured folders, emulator selection and physical-disc availability. The current curated-only implementation does not provide these yet. See the [roadmap](../ROADMAP.md) and [emulator/media research](emulation-research.md) for the broad platform shortlist, priority direct-disc work, proposed detection flow and acceptance gates.
+Content detection, folder discovery, external emulator profiles and optical enumeration/eject are implemented. Read [setup and current limits](emulators.md); the [roadmap](../ROADMAP.md) retains hardware validation and additional media work. The research shortlist is not a compatibility certification.

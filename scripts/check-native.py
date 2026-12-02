@@ -48,6 +48,26 @@ with tempfile.TemporaryDirectory(prefix="gaming-console-native-") as temporary:
         f'[[entries]]\nid="native-fixture"\ntitle="Native fixture"\nsource="steam2"\nprogram={json.dumps(str(launcher))}\n'
         f'args=["library",{json.dumps(str(library_marker))}]\n'
     )
+    media_directory = root / "Games"
+    media_directory.mkdir()
+    image_contents = root / "image-contents"
+    image_contents.mkdir()
+    (image_contents / "SYSTEM.CNF").write_text("BOOT2 = cdrom0:\\SLUS_123.45;1\nVER = 1.00\nVMODE = NTSC\n")
+    (image_contents / "SLUS_123.45").write_text("synthetic executable fixture")
+    emulator_image = media_directory / "misleading-xbox.iso"
+    subprocess.run(["genisoimage", "-quiet", "-o", str(emulator_image), str(image_contents)], check=True)
+    stable_timestamp = time.time() - 10
+    os.utime(emulator_image, (stable_timestamp, stable_timestamp))
+    emulator_marker = root / "emulator-launch"
+    emulator_launcher = root / "emulator-launcher"
+    emulator_launcher.write_text('#!/bin/sh\nprintf "%s" "$1:$DRI_PRIME" > "$2"\n')
+    emulator_launcher.chmod(0o755)
+    (config_dir / "emulators.toml").write_text(
+        f'roots=[{json.dumps(str(media_directory))}]\noptical_discs=false\ndetector="/missing-test-rpcli"\n'
+        '[environment]\nDRI_PRIME="native-arc-test"\n'
+        f'[engines.ps2]\nprogram={json.dumps(str(emulator_launcher))}\n'
+        f'arguments=["{{content}}",{json.dumps(str(emulator_marker))}]\n'
+    )
     # Native command adapters execute harmless stand-ins. Never mutate the host radios.
     mocks = root / "mocks"
     mocks.mkdir()
@@ -71,6 +91,7 @@ esac
     notify.bind(str(root / "notify.sock"))
     notify.settimeout(15)
     environment = os.environ.copy()
+    environment["XDG_DATA_HOME"] = str(root / "data")
     environment["PATH"] = str(mocks) + os.pathsep + environment.get("PATH", "")
     environment["GC_TEST_SECRET_MARKER"] = str(secret_marker)
     environment["NOTIFY_SOCKET"] = str(root / "notify.sock")
@@ -144,7 +165,31 @@ esac
             js('document.querySelector("[data-focus-key=password-key-0]").click(); Array.from(document.querySelectorAll("button")).find(x=>x.textContent==="Connect").click();return true')
             until(secret_marker.exists)
             assert secret_marker.read_text() == "802-11-wireless-security.psk:1\n"
-            print("PASS: copied production WebKit/Tauri app; external names; real native launcher execution; real nonzero-exit dialog and dismissal; scoped force-close command; curated Library native launch; Wi-Fi password over stdin to mock nmcli; no dev server or radio mutations")
+            js('document.querySelector("[data-focus-key=tab-2]").click();return true')
+            until(lambda: js('return Array.from(document.querySelectorAll(".library-game")).some(element=>element.textContent.includes("misleading-xbox") && element.textContent.includes("PlayStation 2"))'))
+            js('Array.from(document.querySelectorAll(".library-game")).find(element=>element.textContent.includes("misleading-xbox")).click();return true')
+            until(emulator_marker.exists)
+            assert emulator_marker.read_text() == f"{emulator_image}:native-arc-test"
+            imported_image = media_directory / "imported-while-running.iso"
+            shutil.copy2(emulator_image, imported_image)
+            until(lambda: js('return Array.from(document.querySelectorAll(".library-game")).some(element=>element.textContent.includes("imported-while-running"))'))
+            imported_image.unlink()
+            until(lambda: js('return !Array.from(document.querySelectorAll(".library-game")).some(element=>element.textContent.includes("imported-while-running"))'))
+            unknown_image = media_directory / "unidentified.iso"
+            unknown_image.write_text("unrecognized synthetic data")
+            os.utime(unknown_image, (stable_timestamp, stable_timestamp))
+            until(lambda: js('return Array.from(document.querySelectorAll(".library-game")).some(element=>element.textContent.includes("unidentified"))'))
+            js('Array.from(document.querySelectorAll(".library-game")).find(element=>element.textContent.includes("unidentified")).click();return true')
+            until(lambda: js('return document.querySelector("[data-focus-key=media-platform-ps2]")'))
+            js('document.querySelector("[data-focus-key=media-platform-ps2]").click();return true')
+            until(lambda: js('return !document.querySelector(".media-options")'))
+            until(lambda: js('return Array.from(document.querySelectorAll(".library-game")).some(element=>element.textContent.includes("unidentified") && element.textContent.includes("PlayStation 2"))'))
+            override_path = root / "data/gaming-console/media-overrides.json"
+            assert override_path.exists()
+            diagnostic_environment = {**environment, "XDG_CONFIG_HOME":str(config_dir.parent)}
+            snapshot = json.loads(subprocess.check_output([str(binary), "--scan-library"], env=diagnostic_environment, text=True, timeout=30))
+            assert any(game["path"] == str(unknown_image) and game["platform"] == "ps2" for game in snapshot["games"])
+            print("PASS: copied native Tauri app; names/launch/close/settings; real ISO classification; literal emulator launch and GPU environment; live import/removal; persisted platform override; no real emulator, radio or disc mutations")
         finally:
             if session:
                 try:

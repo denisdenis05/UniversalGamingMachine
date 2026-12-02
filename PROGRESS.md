@@ -42,7 +42,7 @@ Existing source predates the new quality skill and includes abbreviated names, i
 - Physical USB/Bluetooth DualSense, gyro/haptics, reconnect and real controller-only operation need hardware verification. PS interception is explicitly deferred.
 - Real Wi-Fi association and Bluetooth pairing were not attempted. The target previously used networkd and lacked NetworkManager; Wi-Fi UI requires a deliberately configured NetworkManager Wi-Fi backend. Do not silently replace the working Ethernet setup. Bluetooth PIN/confirmation needs an existing external pairing agent.
 - No display-manager login, cold boot, GPU/game rendering or television-distance testing occurred in this chapter.
-- Library source configuration is edited externally. Discovery, artwork, emulator integration and optical-media support remain unimplemented.
+- Curated Library configuration is edited externally. Discovery/emulator/optical integration was added in the later chapter below; artwork, broad media preparation and hardware validation remain open.
 
 Next: when the user authorizes target work, deploy the reviewed build without disturbing the current input route, validate Steam exit recovery and both scoped close commands, then test controller settings against real radio services. Read the current user instruction before any remote access.
 
@@ -63,3 +63,11 @@ Implemented native emulator catalogue, runtime emulators.toml parsing, structure
 Validation: `cargo test --manifest-path src-tauri/Cargo.toml --offline` passed 43 tests, including 18 dedicated emulation tests. Source output/schema was inspected against upstream rom-properties. Its executable is not installed here and upstream source downloads failed; broad rpcli format recognition remains unverified. Frontend type/build check passed while the controller UI integration is being completed. No emulator/game/physical-disc or target-session test is claimed. No SSH.
 
 Next chapter: complete controller media UI regression coverage, ship runtime configuration examples, extend copied-native execution checks, build the release executable and document actual support boundaries. Experimental/machine-specific catalogue profiles require explicit configuration; the catalogue is not a certification of all games or formats.
+
+## Emulator implementation — controller UI and packaging chapter
+
+Completed Library integration for discovered media: platform/engine status, six-platform chooser pages, controller modal containment, persisted overrides, automatic-detection reset, optical eject and live snapshot updates without focus theft. Added emulators.toml installation/removal support and setup documentation. The catalogue has 51 configurable profiles/families; PS4, Xbox 360, Vita, Switch and machine-specific profiles require explicit configuration. PS1 can use a separate direct-disc backend from its file backend. The existing direct PS2 preset and optional RPCS3 device configuration reuse emulator functionality.
+
+Validation: Rust 47/47 (22 emulation), Vitest 10/10, Playwright 10/10; real isoinfo generated-image test; copied native WebKit/Tauri test covering real discovery, literal emulator arguments/GPU environment, watched import/removal and persistent overrides. Staged installation/removal and Markdown links/formatting pass. Final CUE parsing uses permissive cdrom-xa; the GPL-only evaluated dependency was removed. Source/UI evidence and remaining limits are in docs/testing.md and docs/emulators.md.
+
+No SSH, server deployment or real emulator/radio/disc actions occurred. Physical disc streaming, broad rpcli recognition, emulator/game compatibility, controller hardware and target Sway behavior remain unverified. Optical import/caching, full media corpus, cross-platform playlist validation, split images and content-level deduplication remain roadmap work. Next: configure/install reviewed backends and detector, then run hardware acceptance with the user's authorization.

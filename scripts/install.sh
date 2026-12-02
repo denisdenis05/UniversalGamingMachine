@@ -22,6 +22,7 @@ done
 install -Dm644 "$repo/session/sway.conf" "$root/usr/local/share/gaming-console/sway.conf"
 install -Dm644 "$repo/config/config.toml" "$root/usr/local/share/gaming-console/config.example.toml"
 install -Dm644 "$repo/config/library.toml" "$root/usr/local/share/gaming-console/library.example.toml"
+install -Dm644 "$repo/config/emulators.toml" "$root/usr/local/share/gaming-console/emulators.example.toml"
 install -Dm644 "$repo/session/gaming-console.desktop" "$root/usr/share/wayland-sessions/gaming-console.desktop"
 for name in gaming-console-shell gaming-console-home; do
   install -Dm644 "$repo/session/$name.service" "$root/usr/local/lib/systemd/user/$name.service"

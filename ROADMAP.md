@@ -1,6 +1,6 @@
 # Gaming Console roadmap
 
-Current executable behavior and test evidence are in [PROGRESS.md](PROGRESS.md). This backlog does not mark features implemented. Emulator/media research completed on 3 December 2026 is in [docs/emulation-research.md](docs/emulation-research.md); the choices are provisional until platform-specific testing passes.
+Current executable behavior and test evidence are in [PROGRESS.md](PROGRESS.md). Checked items describe implemented integration; unchecked items retain validation or additional feature work. Emulator/media research completed on 3 December 2026 is in [docs/emulation-research.md](docs/emulation-research.md); the choices are provisional until platform-specific testing passes.
 
 ## Existing work to verify
 
@@ -13,12 +13,12 @@ Current executable behavior and test evidence are in [PROGRESS.md](PROGRESS.md).
 
 - [x] Research Linux emulator candidates, maintenance, integration constraints, identification tools and direct-disc possibilities.
 - [ ] Evaluate pinned emulator versions on Arch/Sway/Intel Arc before selecting defaults. Record license, package/upstream origin, CLI, firmware, controller and title compatibility for each.
-- [ ] Prototype existing `rom-properties`/`rpcli` detection on a representative corpus before writing custom format parsers. Compare Aaru and format-specific readers only where needed.
-- [ ] Add user-configured import folders, initial scans and existing filesystem-watch integration. Detect completed downloads/copies and reconcile missed events; do not download games.
-- [ ] Recognize console and media contents rather than guess from extension. Add high-confidence games automatically; provide controller-accessible identification/override for ambiguous content.
-- [ ] Group CUE/GDI tracks, M3U discs, split images and extracted title folders. Deduplicate correctly and preserve region/revision distinctions.
+- [ ] Expand the representative detection corpus: rpcli adapter is implemented but only its source/schema and mocked output were verified; real isoinfo PS2 fixture passes. Compare Aaru and format-specific readers only where needed.
+- [x] Add user-configured import folders, initial scans and existing filesystem-watch integration. Detect completed downloads/copies and reconcile missed events; do not download games.
+- [x] Recognize console and media contents rather than guess from extension. Add high-confidence games automatically; provide controller-accessible identification/override for ambiguous content.
+- [ ] Extend existing CUE/GDI/M3U and PS3-folder grouping to split images, cross-platform playlist validation and content-level deduplication; preserve region/revision distinctions.
 - [ ] Show platform and actual execution engine, availability and actionable readiness errors. Preserve Steam Denis/Ale labels through existing runtime configuration rather than hardcoding names.
-- [ ] Launch the identified game directly in its configured emulator on Cross. Keep trusted native arguments, focus gating and Sway integration; no ordinary emulator UI navigation should be necessary after setup.
+- [x] Launch the identified game directly in its configured emulator on Cross. Keep trusted native arguments, focus gating and Sway integration; no ordinary emulator UI navigation should be necessary after setup.
 - [ ] Add backend availability/version checks, user-provided firmware readiness, controller presets, saves, per-game override and return-to-shell/error handling.
 - [ ] Add identification regression fixtures and each platform's launch/readiness tests. Record actual hardware checks independently of mocked command success.
 
@@ -40,7 +40,7 @@ Use the research matrix for preferred engines, alternatives and limitations. A p
 - [ ] Prototype PS1 CD and PS2 CD/DVD direct play early, alongside file import. This must not be postponed behind every experimental emulator.
 - [ ] Prototype current RPCS3 Linux direct Blu-ray reading with a compatible drive, correct per-disc decryption material and firmware. Verify exact upstream drive requirements first.
 - [ ] Evaluate RetroArch's existing physical-disc transport for selected Sega CD, Saturn, PS1 and 3DO cores, with actual core/build compatibility checks.
-- [ ] Integrate UDisks2 media discovery/change events and appropriate mount/eject operations; validate unprivileged raw-disc access separately in the dedicated session.
+- [ ] Validate implemented UDisks2 optical enumeration/reconciliation and eject on hardware; raw-disc access and any mount workflow still need dedicated-session verification.
 - [ ] Insert disc → identify → show available Library title → Cross → appropriate emulator. Preserve local saves; removing media must update availability without terminating unrelated applications.
 - [ ] Provide controller-accessible Play from disc, Import to storage, Eject and disc-swap/cancel flows as supported. Distinguish direct reading from full-image import.
 - [ ] Evaluate existing dumping tools, image verification and optional local import. Preserve CD audio/track information and expose progress, cancellation, space and read errors.
@@ -49,3 +49,7 @@ Use the research matrix for preferred engines, alternatives and limitations. A p
 - [ ] Run physical-media tests: mixed-mode/audio tracks, long seeks, damaged disc, eject while reading, wrong/same-disc reinsertion, multi-disc swap, suspend and USB-drive removal. Document supported drive models.
 
 No SSH, installation, firmware flashing, automatic downloads or deployment is authorized by this roadmap.
+
+## Implemented emulator integration checkpoint
+
+The native catalogue, emulator configuration, content detection, folder discovery, grouped media, controller platform overrides, native launching and UDisks2 optical/eject path are implemented. Read [setup and actual limits](docs/emulators.md). There are 51 configurable platform profiles/families; experimental and machine-specific presets require explicit configuration. They are not certified game compatibility. Physical-disc prototypes, per-backend validation, disc import/caching, broader format fixtures, metadata and additional setup workflows remain unchecked above.

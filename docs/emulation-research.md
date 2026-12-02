@@ -2,6 +2,8 @@
 
 Researched 3 December 2026 for Arch Linux x86-64, Sway, Intel Arc and DualSense. This is a future implementation shortlist and technical investigation, not a claim of installed or working emulator support. No emulator, disc drive, game image, firmware or physical disc was tested in this chapter. Recommendations are engineering judgments from upstream documentation/source and maintenance checks, not comparative performance measurements.
 
+The resulting integration is now implemented; see [setup and actual support boundaries](emulators.md). This research matrix remains a provisional shortlist rather than a game-compatibility certification.
+
 ## Selection approach
 
 Use standalone emulators for modern consoles and specialized features; reuse RetroArch for suitable older systems. Launch either as an external fullscreen application from the existing native backend. Do not embed emulator cores or build a second renderer/input stack into Tauri. RetroArch already provides controller mapping, core loading, saves and a frontend-friendly command line. The shell should select a known core directly rather than make the user navigate RetroArch. [RetroArch upstream](https://github.com/libretro/RetroArch)

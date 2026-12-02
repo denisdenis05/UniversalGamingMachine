@@ -1,0 +1,33 @@
+roots = ["/home/denis/Games"]
+detector = "rpcli"
+iso_inspector = "isoinfo"
+detector_timeout_seconds = 8
+optical_discs = true
+
+[environment]
+
+[engines.ps2]
+enabled = true
+program = "pcsx2-qt"
+arguments = ["-fullscreen", "-batch", "--", "{content}"]
+disc_arguments = ["-fullscreen", "-batch", "-disc", "{device}"]
+requires = []
+
+[engines.ps3]
+enabled = true
+program = "rpcs3"
+arguments = ["--no-gui", "{content}"]
+disc_arguments = ["--no-gui", "{device}"]
+requires = []
+
+[engines.gamecube]
+enabled = true
+program = "dolphin-emu"
+arguments = ["--batch", "--exec", "{content}"]
+requires = []
+
+[engines.wii]
+enabled = true
+program = "dolphin-emu"
+arguments = ["--batch", "--exec", "{content}"]
+requires = []

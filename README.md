@@ -1,8 +1,8 @@
 # Orbit · Gaming Console
 
-An independent, controller-first Linux gaming shell built with React, TypeScript and Tauri. Exactly four destinations: **Steam 1**, **Steam 2**, **Library**, **Settings**. Steam stays an external application. Library launches your own curated entries from runtime configuration. Settings connects Wi-Fi/Bluetooth through existing Linux services. No automatic discovery, emulator integration or fake games are included.
+An independent, controller-first Linux gaming shell built with React, TypeScript and Tauri. Exactly four destinations: **Steam 1**, **Steam 2**, **Library**, **Settings**. Steam stays an external application. Library combines curated launchers with automatically detected emulator media and optical discs. Settings connects Wi-Fi/Bluetooth through existing Linux services. Emulators remain external applications; no fake games are included.
 
-The native binary and dedicated Sway session are implemented. The latest local changes include Steam-exit recovery and connection settings; their target hardware/session integration still needs validation. The optional evsieve global home route has rumble and hidraw limitations; read [controller setup](docs/controllers.md) before enabling it. See [test results](docs/testing.md) for what was actually verified.
+The native binary and dedicated Sway session are implemented. The latest local changes include emulator discovery, Steam-exit recovery and connection settings; their target hardware/session integration still needs validation. The optional evsieve global home route has rumble and hidraw limitations; read [controller setup](docs/controllers.md) before enabling it. See [test results](docs/testing.md) for what was actually verified.
 
 ## Build on Arch Linux
 
@@ -159,7 +159,7 @@ python3 scripts/check-native.py
 
 Set `CHROMIUM_PATH` to use a different local Chromium executable. Playwright starts and stops its own development server only for tests. The production executable never starts that server. Browser Gamepad API is a standard-mapped development fallback. Production input is native gilrs, avoiding WebKit Gamepad API availability differences. Sway integration degrades to normal desktop launching when `SWAYSOCK` is absent.
 
-Future emulator integration, automatic media identification and optical-disc playback are tracked in the [roadmap](ROADMAP.md), with [researched emulator choices and media constraints](docs/emulation-research.md). These are planned features.
+Emulator profiles, automatic media identification/import and optical-disc discovery are implemented. See [emulator setup and current limitations](docs/emulators.md), the [roadmap](ROADMAP.md), and [researched choices and media constraints](docs/emulation-research.md). Actual emulator/game and physical-disc compatibility still require hardware testing.
 
 Additional deliverables:
 

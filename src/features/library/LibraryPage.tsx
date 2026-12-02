@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { setFocus } from "@noriginmedia/norigin-spatial-navigation";
+import {
+  getCurrentFocusKey,
+  setFocus,
+} from "@noriginmedia/norigin-spatial-navigation";
 import { Focusable } from "../../components/Focusable";
 import { Glyph } from "../../components/Glyph";
-import { libraryLaunch, libraryList, type LibrarySnapshot } from "./api";
+import {
+  libraryLaunch,
+  libraryList,
+  refreshMedia,
+  type LibraryEntry,
+  type LibrarySnapshot,
+} from "./api";
+import { subscribe } from "../../backend";
+import { MediaOptions } from "./MediaOptions";
+import type { Action } from "../../input/policy";
 import "./library.css";
 const PAGE_SIZE = 6;
 export function LibraryPage({
@@ -18,18 +30,25 @@ export function LibraryPage({
   });
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
+  const [selectedMedia, setSelectedMedia] = useState<LibraryEntry | null>(null);
   const [opening, setOpening] = useState<string | null>(null);
   const alive = useRef(true);
   const reportError = useRef(onError);
   reportError.current = onError;
   const launching = useRef(false);
+  const previousPage = useRef(page);
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
       const next = await libraryList();
       if (!alive.current) return;
       setLibrary(next);
-      setPage(0);
+      setPage((currentPage) =>
+        Math.min(
+          currentPage,
+          Math.max(0, Math.ceil(next.entries.length / PAGE_SIZE) - 1),
+        ),
+      );
     } catch (error) {
       if (alive.current) reportError.current(String(error));
     } finally {
@@ -39,18 +58,45 @@ export function LibraryPage({
   useEffect(() => {
     alive.current = true;
     void refresh();
+    const unsubscribe = subscribe("library-changed", () => {
+      void libraryList()
+        .then((next) => {
+          if (alive.current) {
+            setLibrary(next);
+            setPage((currentPage) =>
+              Math.min(
+                currentPage,
+                Math.max(0, Math.ceil(next.entries.length / PAGE_SIZE) - 1),
+              ),
+            );
+          }
+        })
+        .catch((error) => {
+          if (alive.current) reportError.current(String(error));
+        });
+    });
     return () => {
+      void unsubscribe.then((unsubscribe) => unsubscribe());
       alive.current = false;
     };
   }, [refresh]);
   useEffect(() => {
-    if (!loading)
-      setFocus(
-        library.entries[page * PAGE_SIZE]
-          ? `library-${library.entries[page * PAGE_SIZE].id}`
-          : "library-refresh",
-      );
-  }, [loading, page, library]);
+    const pageChanged = previousPage.current !== page;
+    previousPage.current = page;
+    if (loading || selectedMedia) return;
+    const activeElement = document.activeElement as HTMLElement | null;
+    if (
+      !pageChanged &&
+      activeElement?.dataset.focusKey?.startsWith("library-") &&
+      document.contains(activeElement)
+    )
+      return;
+    setFocus(
+      library.entries[page * PAGE_SIZE]
+        ? `library-${library.entries[page * PAGE_SIZE].id}`
+        : "library-refresh",
+    );
+  }, [loading, page, library, selectedMedia]);
   const open = async (id: string) => {
     if (launching.current) return;
     launching.current = true;
@@ -64,6 +110,28 @@ export function LibraryPage({
       if (alive.current) setOpening(null);
     }
   };
+  useEffect(() => {
+    const action = (event: Event) => {
+      if (selectedMedia || (event as CustomEvent<Action>).detail !== "options")
+        return;
+      const focus = getCurrentFocusKey();
+      const entry = library.entries.find(
+        (entry) => `library-${entry.id}` === focus && entry.platform_label,
+      );
+      if (entry) {
+        event.preventDefault();
+        setSelectedMedia(entry);
+      }
+    };
+    window.addEventListener("console-action", action);
+    return () => window.removeEventListener("console-action", action);
+  }, [library, selectedMedia]);
+  const closeMedia = () => {
+    const identifier = selectedMedia?.id;
+    setSelectedMedia(null);
+    if (identifier)
+      requestAnimationFrame(() => setFocus(`library-${identifier}`));
+  };
   const sourceName = (source: "steam1" | "steam2" | "local") =>
     source === "local"
       ? "Local application"
@@ -71,6 +139,16 @@ export function LibraryPage({
   const pages = Math.ceil(library.entries.length / PAGE_SIZE);
   return (
     <div className="library-page">
+      {selectedMedia && (
+        <MediaOptions
+          entry={selectedMedia}
+          onClose={closeMedia}
+          onError={onError}
+          onChanged={() => {
+            void refreshMedia();
+          }}
+        />
+      )}
       <div className="library-heading">
         <div>
           <span className="eyebrow">READY WHEN YOU ARE</span>
@@ -80,11 +158,24 @@ export function LibraryPage({
           id="library-refresh"
           className="library-action"
           disabled={loading || !!opening}
-          onActivate={() => void refresh()}
+          onActivate={() => {
+            void refreshMedia();
+            void refresh();
+          }}
         >
           Refresh
         </Focusable>
       </div>
+      {library.diagnostics && library.diagnostics.length > 0 && (
+        <p className="library-diagnostics" role="status">
+          {library.diagnostics[0]}
+        </p>
+      )}
+      {library.scanning && (
+        <span className="library-scanning" role="status">
+          Identifying media…
+        </span>
+      )}
       {loading ? (
         <p className="library-empty" role="status">
           Reading your Library…
@@ -97,8 +188,8 @@ export function LibraryPage({
             Refresh.
           </p>
           <p className="library-note">
-            Only your configured games appear here. Automatic discovery is
-            coming later.
+            Games in your configured import folders appear automatically.
+            Configure emulators in emulators.toml.
           </p>
         </div>
       ) : (
@@ -111,14 +202,16 @@ export function LibraryPage({
                   key={entry.id}
                   id={`library-${entry.id}`}
                   className={`library-game ${entry.available ? "" : "library-unavailable"}`}
-                  disabled={!!opening}
+                  disabled={!!opening || !!selectedMedia}
                   onActivate={() =>
-                    entry.available
-                      ? void open(entry.id)
-                      : onError(
-                          entry.unavailable_reason ??
-                            "This game is unavailable",
-                        )
+                    !entry.platform && entry.platform_label && !entry.optical
+                      ? setSelectedMedia(entry)
+                      : entry.available
+                        ? void open(entry.id)
+                        : onError(
+                            entry.unavailable_reason ??
+                              "This game is unavailable",
+                          )
                   }
                 >
                   <span className="library-source">
@@ -126,9 +219,16 @@ export function LibraryPage({
                       <path d="M7 5h10c2 0 3 2 4 6l1 5c.5 3-2 4-4 2l-3-3H9l-3 3c-2 2-4.5 1-4-2l1-5c1-4 2-6 4-6Z" />
                       <path d="M7 8v5m-2.5-2.5h5m7-2v1m2 2v1" />
                     </svg>
-                    {sourceName(entry.source)}
+                    {entry.platform_label ?? sourceName(entry.source)}
+                    {entry.optical ? " · Disc" : ""}
                   </span>
                   <strong>{entry.title}</strong>
+                  {entry.engine && (
+                    <span className="library-engine">
+                      {entry.engine}
+                      {entry.experimental ? " · Experimental" : ""}
+                    </span>
+                  )}
                   <span className="library-availability">
                     {opening === entry.id ? (
                       "Opening…"
@@ -146,7 +246,8 @@ export function LibraryPage({
           <div className="library-pagination">
             <span>
               {library.entries.length}{" "}
-              {library.entries.length === 1 ? "game" : "games"}
+              {library.entries.length === 1 ? "game" : "games"} · Options for
+              media
             </span>
             {pages > 1 && (
               <>

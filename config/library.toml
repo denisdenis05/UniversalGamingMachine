@@ -1,5 +1,4 @@
 # Copy to ~/.config/gaming-console/library.toml.
-# An empty file is an empty collection. No automatic discovery is performed.
 # Uncomment and replace the example fields with YOUR installed game.
 # [[entries]]
 # id = "my-game"                  # Unique letters/numbers/-/_ only

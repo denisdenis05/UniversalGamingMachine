@@ -1,4 +1,4 @@
-use cue_sheet::parser::{parse_cue, Command, TrackType};
+use cdrom_xa::cue::CueSheet;
 use std::{
     collections::HashSet,
     path::{Path, PathBuf},
@@ -99,29 +99,23 @@ pub fn inspect(path: &Path, root: &Path) -> Result<Media, String> {
     let mut probe = path.to_path_buf();
     match extension(path).as_str() {
         "cue" => {
-            let commands =
-                parse_cue(&manifest(path)?).map_err(|error| format!("Invalid CUE: {error}"))?;
-            let mut current_file = None;
-            let mut data_file = None;
-            for command in commands {
-                match command {
-                    Command::File(filename, _) => {
-                        let referenced = reference(path, &filename, root)?;
-                        dependencies.push(referenced.clone());
-                        current_file = Some(referenced);
-                    }
-                    Command::Cdtextfile(filename) => {
-                        dependencies.push(reference(path, &filename, root)?);
-                    }
-                    Command::Track(_, TrackType::Mode(_, _) | TrackType::Cdi(_))
-                        if data_file.is_none() =>
-                    {
-                        data_file = current_file.clone();
-                    }
-                    _ => {}
-                }
+            let contents = manifest(path)?;
+            if contents.lines().any(|line| {
+                line.trim_start()
+                    .to_ascii_uppercase()
+                    .starts_with("CDTEXTFILE")
+            }) {
+                return Err("External CUE text files are not supported".into());
             }
-            probe = data_file.ok_or("CUE contains no supported data track")?;
+            let sheet =
+                CueSheet::parse(&contents).map_err(|error| format!("Invalid CUE: {error}"))?;
+            for file in &sheet.files {
+                dependencies.push(reference(path, &file.filename, root)?);
+            }
+            let (file, _) = sheet
+                .first_data_track()
+                .ok_or("CUE contains no supported data track")?;
+            probe = reference(path, &file.filename, root)?;
         }
         "gdi" => {
             let contents = manifest(path)?;

@@ -18,6 +18,7 @@ pub struct Engine {
     pub program: String,
     pub arguments: Vec<String>,
     pub disc_arguments: Option<Vec<String>>,
+    pub disc_program: Option<String>,
     pub environment: BTreeMap<String, String>,
     pub requires: Vec<PathBuf>,
     pub experimental: bool,
@@ -29,6 +30,7 @@ impl Default for Engine {
             program: String::new(),
             arguments: Vec::new(),
             disc_arguments: None,
+            disc_program: None,
             environment: BTreeMap::new(),
             requires: Vec::new(),
             experimental: false,
@@ -36,6 +38,13 @@ impl Default for Engine {
     }
 }
 impl Engine {
+    pub fn program_for(&self, optical: bool) -> &str {
+        if optical {
+            self.disc_program.as_deref().unwrap_or(&self.program)
+        } else {
+            &self.program
+        }
+    }
     pub fn for_platform(platform: &Platform) -> Self {
         Self {
             program: platform.program.into(),
@@ -44,7 +53,17 @@ impl Engine {
                 .iter()
                 .map(|argument| (*argument).into())
                 .collect(),
+            disc_program: if platform.id == "ps1" {
+                Some("duckstation-qt".into())
+            } else {
+                None
+            },
             disc_arguments: match platform.id {
+                "ps1" => Some(
+                    ["-fullscreen", "-batch", "--", catalog::DEVICE_PLACEHOLDER]
+                        .map(String::from)
+                        .into(),
+                ),
                 "ps2" => Some(
                     [
                         "-fullscreen",
@@ -127,7 +146,13 @@ impl Configuration {
             if catalog::platform(identifier).is_none() {
                 return Err(format!("Unknown emulator platform: {identifier}"));
             }
-            if engine.program.trim().is_empty() || engine.program.contains('\0') {
+            if engine
+                .disc_program
+                .as_ref()
+                .is_some_and(|program| program.trim().is_empty() || program.contains('\0'))
+                || engine.program.trim().is_empty()
+                || engine.program.contains('\0')
+            {
                 return Err(format!("Missing or invalid program for {identifier}"));
             }
             for arguments in std::iter::once(&engine.arguments).chain(engine.disc_arguments.iter())

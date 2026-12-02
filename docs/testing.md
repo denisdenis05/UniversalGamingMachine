@@ -42,7 +42,7 @@ The supplied global hook selects one physical controller. Stable USB/Bluetooth i
 
 Two identical default Steam commands do not create isolated accounts. Window restoration requires user-configured reliable exact metadata; multiple matches fail visibly. Config edits apply on shell restart. Long names are bounded to 24 readable characters; TV readability still needs a real-world review.
 
-A successful launcher spawn or zero exit cannot prove the intended external UI opened. Immediate and later nonzero process exits are reported, but launcher scripts remain responsible for their own asynchronous failures and account/environment setup. No custom process supervisor, account isolation, Bluetooth stack or future Library discovery is implemented.
+A successful launcher spawn or zero exit cannot prove the intended external UI opened. Immediate and later nonzero process exits are reported, but launcher scripts remain responsible for their own asynchronous failures and account/environment setup. No custom process supervisor, Steam authentication or Bluetooth stack is implemented. Library discovery was added in the later emulator chapter described below.
 
 ## Follow-up fixes — 2 December 2026
 
@@ -88,3 +88,13 @@ No SSH or target changes were performed for this chapter. Production build and c
 Browser scenarios exercise curated Library pagination/availability/launch identifiers; controller Wi-Fi password entry and modal tab containment; Bluetooth typed actions; and Steam Options focus, cancel and selected-profile force closing. Fixtures exist only in tests, not in the application catalog. The copied production test executes harmless real native launch/close programs and tests password transport over stdin using mock nmcli; it does not change radios or kill Steam.
 
 Live Sway window-close recovery and foreground behavior, real profile closing, DualSense hardware, Wi-Fi association, Bluetooth pairing, boot/login and television output remain unverified in this local chapter. NetworkManager is required for Wi-Fi Settings and is not installed or enabled by the app. Existing rootless Steam isolation is reused. Global PS remains deferred in the full-feature native controller route. See root `PROGRESS.md` for feature-to-test mapping and next steps.
+
+## Emulator discovery and media UI chapter
+
+Native tests pass 47 cases, including 22 emulation cases. They cover structured detector/error output, PS1/PS2 boot-layout distinction, PSP/PS3 markers, actual isoinfo classification of a generated synthetic PS2 ISO, CUE/GDI/M3U safety/grouping, PS3 folders, stability/fingerprint checks, profile validation, GPU environment inheritance, physical/file backend selection and UDisks2 fixture objects. The final CUE parser is cdrom-xa (MIT/Apache-2.0); the GPL-only candidate was removed.
+
+Vitest passes 10 tests; Playwright passes 10 including controller media selection/launch requests, modal tab containment, platform pagination, optical eject requests and 1080p/4K bounds. The media chooser screenshots were reviewed locally for clipping and consistent focus. Fixtures remain test-only.
+
+The copied production WebKit/Tauri test passes real ISO detection and a harmless configured emulator launcher receiving the literal media path and GPU environment. Creating/removing an image while running changes Library entries automatically. Manual platform selection writes a real XDG override, and a separate headless process reads it back. Existing Steam launcher/close and Settings smoke checks also pass. This does not launch a real emulator or mutate a physical drive/radio.
+
+Unperformed: real rpcli execution (tool absent and upstream source downloads failed), compressed-format corpus coverage, actual emulator/game rendering and saves, Intel GPU selection in a game, physical DualSense, optical streaming/eject/decryption/swapping, target Sway workspace recovery and login/boot. The app supplies 51 configurable platform profiles/families, not 51 certified emulator integrations. Experimental/machine-specific profiles require explicit setup. First-disc classification is used for playlists; cross-platform playlists, split-image grouping, content deduplication, archive extraction, metadata retrieval, full-disc import/cache and automatic firmware/package setup remain unimplemented.
