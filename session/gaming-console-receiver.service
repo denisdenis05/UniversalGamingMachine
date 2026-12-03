@@ -1,0 +1,9 @@
+[Unit]
+Description=Gaming Console LocalSend receiver
+PartOf=gaming-console-shell.service
+
+[Service]
+Type=exec
+ExecStart=/usr/local/libexec/gaming-console-receive
+KillMode=control-group
+TimeoutStopSec=10

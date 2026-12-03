@@ -11,6 +11,7 @@ import { Focusable } from "../../components/Focusable";
 import { Glyph } from "../../components/Glyph";
 import type { Action } from "../../input/policy";
 import "./steam-options.css";
+import { PowerButton } from "../console-actions/PowerButton";
 
 export function SteamOptions({
   index,
@@ -94,6 +95,15 @@ export function SteamOptions({
             >
               Force close steam
             </Focusable>
+            <PowerButton
+              id="steam-options-sleep"
+              className="steam-option"
+              disabled={busy}
+              onError={(message) => {
+                onClose();
+                onError(message);
+              }}
+            />
             <Focusable
               id="steam-options-back"
               className="steam-option"

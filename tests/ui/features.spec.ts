@@ -4,6 +4,7 @@ async function mockNative(page: Page) {
     const w = window as any;
     w.isTauri = true;
     w.operations = [];
+    w.receiverRunning = false;
     let next = 1;
     const callbacks = new Map<number, Function>();
     const listeners = new Map<string, number[]>();
@@ -33,6 +34,21 @@ async function mockNative(page: Page) {
             version: "0.1.0",
             sway: true,
           };
+        if (command === "receiver_status")
+          return {
+            running: w.receiverRunning,
+            destination: "/home/player/Games/Incoming",
+            alias: "Gaming Console",
+          };
+        if (command === "receiver_set_enabled") {
+          w.receiverRunning = args.enabled;
+          w.operations.push({ command, args });
+          return null;
+        }
+        if (command === "suspend_machine") {
+          w.operations.push({ command, args });
+          return null;
+        }
         if (command === "controller_status")
           return { names: ["Test controller"], error: null };
         if (command === "library_list")
@@ -185,6 +201,10 @@ test("Options popup closes only the selected environment and blocks tab changes"
   await expect(dialog).toBeVisible();
   await press(page, "up");
   await expect(
+    page.locator("[data-focus-key=steam-options-sleep]"),
+  ).toBeFocused();
+  await press(page, "up");
+  await expect(
     page.locator("[data-focus-key=steam-options-force]"),
   ).toBeFocused();
   await press(page, "confirm");
@@ -195,4 +215,83 @@ test("Options popup closes only the selected environment and blocks tab changes"
   await press(page, "next");
   await press(page, "options");
   await expect(page.getByRole("dialog")).not.toBeVisible();
+});
+
+test("Library background options receive games and stop the machine while selected games keep their own menu", async ({
+  page,
+}) => {
+  await mockNative(page);
+  await page.goto("/");
+  await press(page, "next");
+  await press(page, "next");
+  await expect(
+    page.locator("[data-focus-key=library-fixture-0]"),
+  ).toBeFocused();
+  await press(page, "options");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await press(page, "cancel");
+  await press(page, "options");
+  await expect(
+    page.getByRole("dialog", { name: "Library options" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Back", exact: true }),
+  ).toBeFocused();
+  await press(page, "next");
+  await expect(
+    page.getByRole("tab", { name: "Library", exact: true }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: /Receive games/ }).click();
+  await expect(
+    page.getByRole("button", { name: "Back", exact: true }),
+  ).toBeFocused();
+  await page.getByRole("button", { name: "Start receiving" }).click();
+  await expect(
+    page.getByRole("button", { name: "Stop receiving" }),
+  ).toBeVisible();
+  await press(page, "cancel");
+  await press(page, "options");
+  await page.getByRole("button", { name: /Receive games/ }).click();
+  await page.getByRole("button", { name: "Stop receiving" }).click();
+  await expect(
+    page.getByRole("button", { name: "Start receiving" }),
+  ).toBeVisible();
+  await press(page, "cancel");
+  await press(page, "options");
+  await page.getByRole("button", { name: "Stop machine" }).click();
+  expect(await page.evaluate(() => (window as any).operations)).toEqual(
+    expect.arrayContaining([
+      { command: "receiver_set_enabled", args: { enabled: true } },
+      { command: "receiver_set_enabled", args: { enabled: false } },
+      { command: "suspend_machine", args: {} },
+    ]),
+  );
+});
+test("Stop machine is present on both Steam menus and directly in Settings", async ({
+  page,
+}) => {
+  await mockNative(page);
+  await page.goto("/");
+  for (const tabName of ["Steam Denis", "Steam Ale"]) {
+    await expect(
+      page.getByRole("tab", { name: tabName, exact: true }),
+    ).toHaveAttribute("aria-selected", "true");
+    await press(page, "options");
+    await expect(
+      page.getByRole("button", { name: "Stop machine" }),
+    ).toBeVisible();
+    await press(page, "cancel");
+    await press(page, "next");
+  }
+  await press(page, "next");
+  await expect(
+    page.getByRole("button", { name: "Stop machine" }),
+  ).toBeVisible();
+  await press(page, "options");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Stop machine" }).click();
+  expect(await page.evaluate(() => (window as any).operations)).toContainEqual({
+    command: "suspend_machine",
+    args: {},
+  });
 });

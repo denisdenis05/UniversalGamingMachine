@@ -7,7 +7,7 @@ mod jobs;
 mod media;
 mod optical;
 pub mod readiness;
-mod tool;
+pub(crate) mod tool;
 mod verification;
 
 use discovery::{Game, Snapshot};

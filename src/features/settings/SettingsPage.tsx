@@ -11,6 +11,7 @@ import {
 } from "./api";
 import { EmulatorSettings } from "./EmulatorSettings";
 import { PasswordKeyboard } from "./PasswordKeyboard";
+import { PowerButton } from "../console-actions/PowerButton";
 import styles from "./Settings.module.css";
 export function SettingsPage({
   config,
@@ -97,6 +98,11 @@ export function SettingsPage({
           <span className={styles.eyebrow}>MAKE YOURSELF AT HOME</span>
           <h1>Settings</h1>
         </div>
+        <PowerButton
+          id="settings-sleep"
+          className={styles.button}
+          onError={setMessage}
+        />
         <Focusable
           id="settings-refresh"
           className={styles.button}

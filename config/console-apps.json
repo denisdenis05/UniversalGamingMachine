@@ -1,0 +1,29 @@
+[
+  {
+    "name": "pcsx2",
+    "version": "2.8.2",
+    "url": "https://github.com/PCSX2/pcsx2/releases/download/v2.8.2/pcsx2-v2.8.2-linux-appimage-x64-Qt.AppImage",
+    "sha256": "0c46bb6a88aa2782b10853a7b07cf3387ba99cbef2b966372cd2315b8571abea",
+    "format": "appimage",
+    "command": "pcsx2-qt",
+    "executable": "AppRun"
+  },
+  {
+    "name": "rpcs3",
+    "version": "0.0.44-20683-26c0f450",
+    "url": "https://github.com/RPCS3/rpcs3-binaries-linux/releases/download/build-26c0f450b42c28a9fe745fdfe8ff4246543a36c5/rpcs3-v0.0.44-20683-26c0f450_linux64.AppImage",
+    "sha256": "25fab3765de1439149494921db6bf0bc228aff56ddb45ee89bdacd776fef1ce1",
+    "format": "appimage",
+    "command": "rpcs3",
+    "executable": "AppRun"
+  },
+  {
+    "name": "localsend",
+    "version": "1.19.0",
+    "url": "https://github.com/localsend/localsend/releases/download/v1.19.0/LocalSend-1.19.0-linux-x86-64.tar.gz",
+    "sha256": "b62c6a53d3b4a5e3b02b426040af806f9ff7bd8bf971c4ea1cc157c383233ea3",
+    "format": "tar.gz",
+    "command": "localsend",
+    "executable": "localsend_app"
+  }
+]

@@ -1,4 +1,5 @@
 mod config;
+mod console_actions;
 mod controller;
 mod emulation;
 mod library;
@@ -260,6 +261,9 @@ fn main() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            console_actions::receiver_status,
+            console_actions::receiver_set_enabled,
+            console_actions::suspend_machine,
             frontend_ready,
             configuration,
             controller_status,

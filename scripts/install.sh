@@ -16,7 +16,7 @@ trap 'rm -f -- "$binary_stage"' EXIT HUP INT TERM
 install -m755 "$binary" "$binary_stage"
 mv -f -- "$binary_stage" "$root/usr/local/bin/gaming-console"
 install -Dm755 "$repo/session/gaming-console-session" "$root/usr/local/bin/gaming-console-session"
-for name in gaming-console-home gaming-console-start gaming-console-controller gaming-console-steam-profile gaming-console-close-steam; do
+for name in gaming-console-home gaming-console-start gaming-console-receive gaming-console-controller gaming-console-steam-profile gaming-console-close-steam; do
   install -Dm755 "$repo/session/$name" "$root/usr/local/libexec/$name"
 done
 install -Dm644 "$repo/session/sway.conf" "$root/usr/local/share/gaming-console/sway.conf"
@@ -24,7 +24,7 @@ install -Dm644 "$repo/config/config.toml" "$root/usr/local/share/gaming-console/
 install -Dm644 "$repo/config/library.toml" "$root/usr/local/share/gaming-console/library.example.toml"
 install -Dm644 "$repo/config/emulators.toml" "$root/usr/local/share/gaming-console/emulators.example.toml"
 install -Dm644 "$repo/session/gaming-console.desktop" "$root/usr/share/wayland-sessions/gaming-console.desktop"
-for name in gaming-console-shell gaming-console-home; do
+for name in gaming-console-shell gaming-console-home gaming-console-receiver; do
   install -Dm644 "$repo/session/$name.service" "$root/usr/local/lib/systemd/user/$name.service"
 done
 install -Dm644 "$repo/session/70-gaming-console-controller.rules" "$root/usr/local/share/gaming-console/70-gaming-console-controller.rules"

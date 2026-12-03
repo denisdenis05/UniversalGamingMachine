@@ -19,6 +19,7 @@ import { MediaJobDialog } from "./MediaJobDialog";
 import { MediaOptions } from "./MediaOptions";
 import type { Action } from "../../input/policy";
 import "./library.css";
+import { LibraryActions } from "../console-actions/LibraryActions";
 const PAGE_SIZE = 6;
 const MEDIA_JOB_POLL_MILLISECONDS = 500;
 export function LibraryPage({
@@ -32,6 +33,8 @@ export function LibraryPage({
     entries: [],
     path: "",
   });
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const actionsReturnFocus = useRef("library-refresh");
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [selectedMedia, setSelectedMedia] = useState<LibraryEntry | null>(null);
@@ -105,7 +108,7 @@ export function LibraryPage({
   useEffect(() => {
     const pageChanged = previousPage.current !== page;
     previousPage.current = page;
-    if (loading || selectedMedia || showJob) return;
+    if (loading || selectedMedia || showJob || actionsOpen) return;
     const activeElement = document.activeElement as HTMLElement | null;
     if (
       !pageChanged &&
@@ -118,7 +121,7 @@ export function LibraryPage({
         ? `library-${library.entries[page * PAGE_SIZE].id}`
         : "library-refresh",
     );
-  }, [loading, page, library, selectedMedia, showJob]);
+  }, [loading, page, library, selectedMedia, showJob, actionsOpen]);
   const open = async (id: string) => {
     if (launching.current) return;
     launching.current = true;
@@ -137,6 +140,8 @@ export function LibraryPage({
       if (
         showJob ||
         selectedMedia ||
+        actionsOpen ||
+        opening ||
         (event as CustomEvent<Action>).detail !== "options"
       )
         return;
@@ -144,14 +149,24 @@ export function LibraryPage({
       const entry = library.entries.find(
         (entry) => `library-${entry.id}` === focus && entry.platform_label,
       );
-      if (entry) {
+      if (event.defaultPrevented) return;
+      const selectedEntry = library.entries.find(
+        (candidate) => `library-${candidate.id}` === focus,
+      );
+      if (selectedEntry) {
+        if (entry) {
+          event.preventDefault();
+          setSelectedMedia(entry);
+        }
+      } else {
         event.preventDefault();
-        setSelectedMedia(entry);
+        actionsReturnFocus.current = focus;
+        setActionsOpen(true);
       }
     };
     window.addEventListener("console-action", action);
     return () => window.removeEventListener("console-action", action);
-  }, [library, selectedMedia, showJob]);
+  }, [library, selectedMedia, showJob, actionsOpen, opening]);
   const closeMedia = () => {
     const identifier = selectedMedia?.id;
     setSelectedMedia(null);
@@ -165,6 +180,18 @@ export function LibraryPage({
   const pages = Math.ceil(library.entries.length / PAGE_SIZE);
   return (
     <div className="library-page">
+      {actionsOpen && (
+        <LibraryActions
+          onError={(message) => {
+            setActionsOpen(false);
+            onError(message);
+          }}
+          onClose={() => {
+            setActionsOpen(false);
+            requestAnimationFrame(() => setFocus(actionsReturnFocus.current));
+          }}
+        />
+      )}
       {showJob && job && (
         <MediaJobDialog
           job={job}

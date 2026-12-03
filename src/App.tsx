@@ -230,7 +230,7 @@ export default function App() {
             <Glyph button="ps" />
             <span>Home</span>
           </div>
-          {tab < 2 && (
+          {tab < 3 && (
             <div className="hint">
               <Glyph button="options" />
               <span>Options</span>
