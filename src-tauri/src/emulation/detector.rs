@@ -227,3 +227,28 @@ pub fn detect(path: &Path, configuration: &Configuration) -> Result<Detection, S
         }
     }
 }
+
+pub fn detect_media(
+    media: &super::media::Media,
+    configuration: &Configuration,
+) -> Result<Detection, String> {
+    if media.playlist_probes.is_empty() {
+        return detect(&media.probe, configuration);
+    }
+    let mut first: Option<Detection> = None;
+    for probe in &media.playlist_probes {
+        let detection = detect(probe, configuration)?;
+        let platform = detection
+            .platform
+            .as_deref()
+            .ok_or("Every playlist disc must be identified; keep unknown discs separate")?;
+        if let Some(first) = &first {
+            if first.platform.as_deref() != Some(platform) {
+                return Err("Playlist contains discs for different platforms; separate them before launching".into());
+            }
+        } else {
+            first = Some(detection);
+        }
+    }
+    first.ok_or_else(|| "Disc playlist is empty".into())
+}

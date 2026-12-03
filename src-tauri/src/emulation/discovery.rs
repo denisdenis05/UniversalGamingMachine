@@ -116,7 +116,7 @@ pub fn availability(game: &Game, configuration: &Configuration) -> Option<String
     let Some(platform) = game.platform.as_deref().and_then(catalog::platform) else {
         return Some("Needs identification".into());
     };
-    let engine = configuration.engine(platform);
+    let engine = configuration.engine_for(platform, &game.id);
     if !engine.enabled {
         return Some("Configure and enable this emulator profile in emulators.toml".into());
     }
@@ -238,7 +238,7 @@ fn game(
             .into(),
         engine: platform.map(|platform| {
             configuration
-                .engine(platform)
+                .engine_for(platform, &identifier(&path))
                 .program_for(disc.is_some())
                 .to_string()
         }),
@@ -295,6 +295,7 @@ impl Scanner {
         let mut pending = false;
         for (path, media) in candidates {
             let identifier = identifier(&path);
+            let inspected = media.as_ref().ok().cloned();
             let (probe, dependencies, manifest_error) = match media {
                 Ok(media) => {
                     let mut dependencies = vec![media.path];
@@ -310,15 +311,6 @@ impl Scanner {
             let fingerprint = fingerprint.unwrap_or_default();
             let detection = if reason.is_some() {
                 Detection::default()
-            } else if let Some(saved) = overrides
-                .get(&identifier)
-                .filter(|saved| saved.fingerprint == fingerprint)
-            {
-                Detection {
-                    platform: Some(saved.platform.clone()),
-                    evidence: "User-confirmed platform".into(),
-                    ..Detection::default()
-                }
             } else if let Some((_, detection)) = self
                 .cache
                 .get(&identifier)
@@ -341,7 +333,11 @@ impl Scanner {
                 reason = Some("Waiting for identification".into());
                 Detection::default()
             } else if detector_available || probe.is_dir() {
-                match detector::detect(&probe, configuration) {
+                match inspected
+                    .as_ref()
+                    .map(|media| detector::detect_media(media, configuration))
+                    .unwrap_or_else(|| detector::detect(&probe, configuration))
+                {
                     Ok(detection) => {
                         self.cache
                             .insert(identifier.clone(), (fingerprint.clone(), detection.clone()));
@@ -358,6 +354,36 @@ impl Scanner {
                 }
             } else {
                 Detection::default()
+            };
+            let detection = if reason.is_none() {
+                overrides
+                    .get(&identifier)
+                    .filter(|saved| saved.fingerprint == fingerprint)
+                    .map(|saved| Detection {
+                        platform: Some(saved.platform.clone()),
+                        evidence: "User-confirmed platform".into(),
+                        ..Detection::default()
+                    })
+                    .unwrap_or(detection)
+            } else if inspected
+                .as_ref()
+                .is_some_and(|media| media.playlist_probes.is_empty())
+                && manifest_error.is_none()
+            {
+                if let Some(saved) = overrides.get(&identifier).filter(|saved| {
+                    saved.fingerprint == fingerprint && !fingerprint.files.is_empty()
+                }) {
+                    reason = None;
+                    Detection {
+                        platform: Some(saved.platform.clone()),
+                        evidence: "User-confirmed platform".into(),
+                        ..Detection::default()
+                    }
+                } else {
+                    detection
+                }
+            } else {
+                detection
             };
             let mut game = game(
                 path,

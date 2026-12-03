@@ -22,6 +22,7 @@ pub struct Engine {
     pub environment: BTreeMap<String, String>,
     pub requires: Vec<PathBuf>,
     pub experimental: bool,
+    pub version_arguments: Option<Vec<String>>,
 }
 impl Default for Engine {
     fn default() -> Self {
@@ -34,6 +35,7 @@ impl Default for Engine {
             environment: BTreeMap::new(),
             requires: Vec::new(),
             experimental: false,
+            version_arguments: None,
         }
     }
 }
@@ -97,6 +99,7 @@ pub struct Configuration {
     pub optical_discs: bool,
     pub environment: BTreeMap<String, String>,
     pub engines: BTreeMap<String, Engine>,
+    pub games: BTreeMap<String, Engine>,
 }
 impl Default for Configuration {
     fn default() -> Self {
@@ -110,15 +113,20 @@ impl Default for Configuration {
             optical_discs: true,
             environment: BTreeMap::new(),
             engines: BTreeMap::new(),
+            games: BTreeMap::new(),
         }
     }
 }
 impl Configuration {
     pub fn engine(&self, platform: &Platform) -> Engine {
+        self.engine_for(platform, "")
+    }
+    pub fn engine_for(&self, platform: &Platform, identifier: &str) -> Engine {
         let mut engine = self
-            .engines
-            .get(platform.id)
+            .games
+            .get(identifier)
             .cloned()
+            .or_else(|| self.engines.get(platform.id).cloned())
             .unwrap_or_else(|| Engine::for_platform(platform));
         let mut environment = self.environment.clone();
         environment.extend(engine.environment);
@@ -142,8 +150,20 @@ impl Configuration {
         {
             return Err("Invalid detector program or timeout (1–30 seconds)".into());
         }
-        for (identifier, engine) in &self.engines {
-            if catalog::platform(identifier).is_none() {
+        for identifier in self.games.keys() {
+            if identifier.strip_prefix("media-").is_none_or(|digest| {
+                digest.len() != 64
+                    || !digest
+                        .chars()
+                        .all(|character| character.is_ascii_hexdigit())
+            }) {
+                return Err(
+                    "Per-game settings require a media identifier from --scan-library".into(),
+                );
+            }
+        }
+        for (identifier, engine) in self.engines.iter().chain(self.games.iter()) {
+            if !self.games.contains_key(identifier) && catalog::platform(identifier).is_none() {
                 return Err(format!("Unknown emulator platform: {identifier}"));
             }
             if engine
@@ -154,6 +174,12 @@ impl Configuration {
                 || engine.program.contains('\0')
             {
                 return Err(format!("Missing or invalid program for {identifier}"));
+            }
+            if engine.version_arguments.as_ref().is_some_and(|arguments| {
+                arguments.len() > MAXIMUM_ARGUMENTS
+                    || arguments.iter().any(|argument| argument.contains('\0'))
+            }) {
+                return Err(format!("Invalid version arguments for {identifier}"));
             }
             for arguments in std::iter::once(&engine.arguments).chain(engine.disc_arguments.iter())
             {

@@ -61,7 +61,7 @@ Library tiles show platform, emulator and optical/experimental status. Missing p
 
 Overrides live in `$XDG_DATA_HOME/gaming-console/media-overrides.json`, normally `~/.local/share/gaming-console/media-overrides.json`. They are saved atomically with restricted file permissions and tied to the media/dependency size and modification time. Changed files need fresh detection/confirmation. Moving a file changes its Library identity; content-hash deduplication and title-database matching are not implemented.
 
-CUE data/audio tracks, GDI tracks and M3U discs appear as a grouped entry, with referenced child files hidden. All references must stay within the approved import root. Absolute, parent-traversal, device, nested-playlist and missing-file references fail. The first disc/data track determines automatic classification; cross-platform playlists are not validated as a complete set. Keep such content in separate entries. Launch uses the original CUE/GDI/M3U so the emulator retains track/disc semantics. Your backend must support that container; CHD/RVZ/CSO support and automatic identification vary by detector/backend. Archives are not automatically extracted. A recognized PS3 disc folder is grouped and passed as a directory; prepared PS4/Vita/digital package installation remains external.
+CUE data/audio tracks, GDI tracks and M3U discs appear as a grouped entry, with referenced child files hidden. All references must stay within the approved import root. Absolute, parent-traversal, device, nested-playlist and missing-file references fail. CUE uses its first data track for classification; M3U validates every disc and requires a common known platform. Launch uses the original CUE/GDI/M3U so the emulator retains track/disc semantics. Your backend must support that container; CHD/RVZ/CSO support and automatic identification vary by detector/backend. Archives are not automatically extracted. A recognized PS3 disc folder is grouped and passed as a directory; prepared PS4/Vita/digital package installation remains external.
 
 Before launch, the backend re-reads configuration, verifies the media root, references and fingerprint, and checks program/core/requirements. Duplicate starts and background-window requests are blocked. Sway opens emulators on `4:emulators`; the existing window-event recovery returns to the shell after its last window closes without relying on launcher process lifetime. No Sway IPC is required in development. Physical controller/real Sway behavior is still unverified in this chapter.
 
@@ -74,3 +74,20 @@ Insert a readable disc, wait for enumeration/recognition, then press Cross. The 
 The default PS1 file preset uses RetroArch/Beetle, while its physical-disc preset uses a separately installed `duckstation-qt` with batch/fullscreen and the device boot path. Override `disc_program` and `disc_arguments` if your executable has another name/path. This does not bundle DuckStation. PCSX2 has a built-in `-disc {device}` preset. The example configuration also enables an RPCS3 device path, requiring a compatible Blu-ray drive, firmware and correct disc decryption setup in RPCS3. Other platforms require a verified `disc_arguments` profile. For an independently installed DuckStation, its CLI accepts a boot filename with batch/fullscreen options; a physical-drive profile must be verified with your installed build and drive. [DuckStation CLI source](https://github.com/stenzek/duckstation/blob/master/src/duckstation-qt/qthost.cpp)
 
 The emulator reads the physical medium directly; the shell does not first copy it. UDisks2 enumeration and typed eject are tested with fixture objects, not a physical drive. **No actual CD/DVD/Blu-ray streaming, PS3 decryption or eject has been verified here.** GameCube/Wii special-drive dumping is not a general direct-streaming implementation. Full-disc import, verification, transparent caching, game databases and automatic firmware/package setup remain roadmap work. See the [optical research](emulation-research.md#playing-directly-from-optical-discs).
+
+## Per-game engines and readiness reports
+
+Run `gaming-console --check-emulators` for JSON availability, explicitly configured firmware requirements and optional version results. A missing version result means it was not probed. Add `version_arguments = ["--version"]` only when your installed backend documents that command as noninteractive; each probe is limited to three seconds. This report does not certify game, firmware or controller compatibility.
+
+Use a discovered identifier from `--scan-library` to replace an engine for one game:
+
+```toml
+[games.media-REPLACE_WITH_THE_FULL_64_HEX_DIGEST]
+program = "/home/denis/bin/my-prepared-emulator"
+arguments = ["{content}"]
+requires = ["/home/denis/firmware/required-file.bin"]
+```
+
+The complete identifier is the TOML key; the placeholder above must be replaced. Per-game settings replace the platform engine and inherit the shared environment, with game environment values taking precedence. Existing emulator profiles own saves and controller bindings; configure them in that emulator or use an explicit per-game wrapper/config argument. Orbit does not overwrite emulator saves or controller configuration.
+
+M3U detection now checks every member, requires an identified common platform and rejects mixed-platform sets. This validation runs again before launch. A manual platform assignment cannot bypass conflicting or unidentified playlist members. Split WBFS groups consecutive `.wbf1` through `.wbf9` files with the `.wbfs` entry and rejects intermediate gaps; launching still relies on the selected backend's split-WBFS support. Other arbitrary split formats are not silently concatenated.

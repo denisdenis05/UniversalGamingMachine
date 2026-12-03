@@ -170,6 +170,20 @@ async fn force_close_steam(
 fn main() {
     env_logger::Builder::from_env(env_logger::Env::default().default_filter_or("info")).init();
     // Headless diagnostic path uses the same production config validation, no graphical runtime.
+    if std::env::args().any(|argument| argument == "--check-emulators") {
+        match emulation::configuration::load() {
+            Ok(configuration) => println!(
+                "{}",
+                serde_json::to_string_pretty(&emulation::readiness::reports(&configuration))
+                    .unwrap()
+            ),
+            Err(error) => {
+                eprintln!("{error}");
+                std::process::exit(1);
+            }
+        }
+        return;
+    }
     if std::env::args().any(|a| a == "--check-config") {
         match Config::load() {
             Ok(c) => {

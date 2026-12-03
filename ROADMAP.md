@@ -37,6 +37,8 @@ Use the research matrix for preferred engines, alternatives and limitations. A p
 
 ## Optical discs — high priority
 
+- [ ] Fast disc autorun: use UDisks2 media-change signals for immediate insertion handling rather than waiting for reconciliation; quickly identify known media with a validated disc signature cache, then auto-open the matching configured emulator when opt-in autorun is enabled. Launch once per insertion, invalidate the signature on media changes, keep unknown/ambiguous discs in a controller-accessible choice, and never execute autorun files from the disc. Recheck foreground activity so insertion does not interrupt an active game without the configured policy. Measure identification and launch latency with real CD/DVD/Blu-ray drives.
+
 - [ ] Prototype PS1 CD and PS2 CD/DVD direct play early, alongside file import. This must not be postponed behind every experimental emulator.
 - [ ] Prototype current RPCS3 Linux direct Blu-ray reading with a compatible drive, correct per-disc decryption material and firmware. Verify exact upstream drive requirements first.
 - [ ] Evaluate RetroArch's existing physical-disc transport for selected Sega CD, Saturn, PS1 and 3DO cores, with actual core/build compatibility checks.

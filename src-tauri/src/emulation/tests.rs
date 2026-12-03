@@ -438,3 +438,98 @@ fn gdi_groups_quoted_tracks_and_rejects_mismatched_counts_and_unsafe_paths() {
     stable_file(&descriptor, "1\n1 0 4 2352 /etc/passwd 0\n");
     assert!(media::inspect(&descriptor, &root).is_err());
 }
+
+#[test]
+fn per_game_engine_replaces_platform_defaults_and_keeps_shared_environment() {
+    let mut configuration = Configuration::default();
+    let identifier = discovery::identifier(std::path::Path::new("/Games/fixture.iso"));
+    let platform = catalog::platform(PS2_PLATFORM).unwrap();
+    let mut engine = Engine::for_platform(platform);
+    engine.program = TEST_PROGRAM.into();
+    configuration.games.insert(identifier.clone(), engine);
+    configuration
+        .environment
+        .insert("DRI_PRIME".into(), "test-arc".into());
+    let configuration = configuration.validate().unwrap();
+    assert_eq!(
+        configuration.engine_for(platform, &identifier).program,
+        TEST_PROGRAM
+    );
+    assert_eq!(
+        configuration.engine_for(platform, &identifier).environment["DRI_PRIME"],
+        "test-arc"
+    );
+    assert_ne!(
+        configuration.engine_for(platform, "different").program,
+        TEST_PROGRAM
+    );
+}
+
+#[test]
+fn split_wbfs_tracks_parts_and_rejects_gaps() {
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().canonicalize().unwrap();
+    let image = root.join("game.wbfs");
+    stable_file(&image, "main image");
+    stable_file(&image.with_extension("wbf1"), "first part");
+    let inspected = media::inspect(&image, &root).unwrap();
+    assert_eq!(inspected.dependencies, vec![image.with_extension("wbf1")]);
+    stable_file(&image.with_extension("wbf3"), "third part");
+    assert!(media::inspect(&image, &root).is_err());
+}
+
+#[test]
+fn playlist_detects_every_disc_and_rejects_cross_platform_and_unknown_members() {
+    use std::os::unix::fs::PermissionsExt;
+    let directory = tempfile::tempdir().unwrap();
+    let root = directory.path().canonicalize().unwrap();
+    let first = root.join("first.iso");
+    let second = root.join("second.iso");
+    stable_file(&first, "fixture");
+    stable_file(&second, "fixture");
+    let playlist = root.join("collection.m3u");
+    stable_file(&playlist, "first.iso\nsecond.iso\n");
+    let program = root.join("detector");
+    let detector_output = |second_system: &str| {
+        format!("#!/bin/sh\ncase \"$2\" in *first.iso) printf '%s' '{}' ;; *) printf '%s' '{}' ;; esac\n", output("Sony PlayStation 2", "Disc Image"), output(second_system, "Disc Image"))
+    };
+    std::fs::write(&program, detector_output("Sony PlayStation")).unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let configuration = Configuration {
+        detector: program.display().to_string(),
+        iso_inspector: "/missing-inspector".into(),
+        ..Configuration::default()
+    };
+    let inspected = media::inspect(&playlist, &root).unwrap();
+    assert!(detector::detect_media(&inspected, &configuration)
+        .unwrap_err()
+        .contains("different platforms"));
+    std::fs::write(&program, detector_output("ISO 9660")).unwrap();
+    assert!(detector::detect_media(&inspected, &configuration).is_err());
+    std::fs::write(&program, detector_output("Sony PlayStation 2")).unwrap();
+    assert_eq!(
+        detector::detect_media(&inspected, &configuration)
+            .unwrap()
+            .platform
+            .as_deref(),
+        Some(PS2_PLATFORM)
+    );
+}
+
+#[test]
+fn readiness_reports_missing_firmware_and_bounded_opt_in_versions() {
+    let platform = catalog::platform(PS2_PLATFORM).unwrap();
+    let mut engine = Engine::for_platform(platform);
+    engine.program = "/usr/bin/printf".into();
+    engine.version_arguments = Some(vec!["%s".into(), "test version".into()]);
+    engine.requires = vec!["/missing-test-firmware".into()];
+    let mut configuration = Configuration::default();
+    configuration.engines.insert(PS2_PLATFORM.into(), engine);
+    let report = super::readiness::reports(&configuration)
+        .into_iter()
+        .find(|report| report.platform == PS2_PLATFORM)
+        .unwrap();
+    assert!(report.executable);
+    assert_eq!(report.version.as_deref(), Some("test version"));
+    assert_eq!(report.missing_requirements, vec!["/missing-test-firmware"]);
+}

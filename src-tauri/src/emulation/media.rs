@@ -5,6 +5,7 @@ use std::{
 };
 use walkdir::WalkDir;
 
+const MAXIMUM_WBFS_PARTS: usize = 9;
 const MAXIMUM_DISC_FILES: usize = 100;
 const GDI_COLUMN_COUNT: usize = 6;
 const GDI_FILENAME_COLUMN: usize = 4;
@@ -30,6 +31,7 @@ const CANDIDATE_EXTENSIONS: &[&str] = &[
 pub struct Media {
     pub path: PathBuf,
     pub probe: PathBuf,
+    pub playlist_probes: Vec<PathBuf>,
     pub dependencies: Vec<PathBuf>,
 }
 pub fn extension(path: &Path) -> String {
@@ -92,10 +94,12 @@ pub fn inspect(path: &Path, root: &Path) -> Result<Media, String> {
         return Ok(Media {
             path: path.into(),
             probe: path.into(),
+            playlist_probes: Vec::new(),
             dependencies,
         });
     }
     let mut dependencies = Vec::new();
+    let mut playlist_probes = Vec::new();
     let mut probe = path.to_path_buf();
     match extension(path).as_str() {
         "cue" => {
@@ -150,8 +154,9 @@ pub fn inspect(path: &Path, root: &Path) -> Result<Media, String> {
                 }
                 let nested = inspect(&disc, root)?;
                 if dependencies.is_empty() {
-                    probe = nested.probe;
+                    probe = nested.probe.clone();
                 }
+                playlist_probes.push(nested.probe);
                 dependencies.push(disc);
                 dependencies.extend(nested.dependencies);
                 if dependencies.len() > MAXIMUM_DISC_FILES {
@@ -162,6 +167,24 @@ pub fn inspect(path: &Path, root: &Path) -> Result<Media, String> {
                 return Err("Disc playlist is empty".into());
             }
         }
+        "wbfs" => {
+            let mut missing_part = false;
+            for part in 1..=MAXIMUM_WBFS_PARTS {
+                let filename = path.with_extension(format!("wbf{part}"));
+                if filename.exists() {
+                    if missing_part {
+                        return Err("Split WBFS has a missing intermediate part".into());
+                    }
+                    let filename = filename
+                        .file_name()
+                        .and_then(|name| name.to_str())
+                        .ok_or("Invalid WBFS filename")?;
+                    dependencies.push(reference(path, filename, root)?);
+                } else {
+                    missing_part = true;
+                }
+            }
+        }
         _ => {}
     }
     if dependencies.len() > MAXIMUM_DISC_FILES {
@@ -170,6 +193,7 @@ pub fn inspect(path: &Path, root: &Path) -> Result<Media, String> {
     Ok(Media {
         path: path.into(),
         probe,
+        playlist_probes,
         dependencies,
     })
 }

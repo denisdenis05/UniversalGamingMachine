@@ -4,6 +4,7 @@ pub mod detector;
 pub mod discovery;
 mod media;
 mod optical;
+pub mod readiness;
 mod tool;
 
 use discovery::{Game, Snapshot};
@@ -177,6 +178,12 @@ fn validate_file(game: &Game, configuration: &configuration::Configuration) -> R
         .find(|root| canonical.starts_with(root))
         .ok_or("Media root unavailable")?;
     let inspected = media::inspect(&canonical, &root)?;
+    if !inspected.playlist_probes.is_empty() {
+        let detection = detector::detect_media(&inspected, configuration)?;
+        if detection.platform != game.platform && game.evidence != "User-confirmed platform" {
+            return Err("Playlist platform changed; refresh the Library".into());
+        }
+    }
     let mut dependencies = vec![canonical];
     dependencies.extend(inspected.dependencies);
     if discovery::Fingerprint::read(&dependencies)? != game.fingerprint {
@@ -265,7 +272,7 @@ pub async fn launch(identifier: String, application: tauri::AppHandle) -> Result
             .as_deref()
             .and_then(catalog::platform)
             .ok_or("Choose the platform first")?;
-        let engine = configuration.engine(platform);
+        let engine = configuration.engine_for(platform, &game.id);
         let arguments = if game.optical {
             engine
                 .disc_arguments
