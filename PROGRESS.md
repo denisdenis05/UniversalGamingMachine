@@ -93,3 +93,9 @@ Added config/machine.toml with regular user/home, Steam Denis/Ale, optional GPU 
 Validation: python3 scripts/check-bootstrap.py — 6 passed, including actual staged native --check-config, parameterized homes/names/GPU, preservation/security and subordinate ID allocation. Python compilation passed. Actual package/user/container/service application and first boot are unverified. docs/fresh-install.md distinguishes project reproducibility from external firmware, credentials, pairings, third-party backends and OS installation.
 
 Remaining user-visible work: insertion-triggered fast disc identification/autorun (newly requested as a backlog item), real backend/controller/save and physical optical testing, broad compressed-media corpus, optional archive/import formats and full-feature global PS. No SSH, deployment, service activation, reboot or private-machine backup occurred.
+
+## Target update — startup safety chapter
+
+User authorized SSH updates and a reboot afterward. Connected to technetium at 192.168.1.25:22 using its previously known host key; port 2222 was closed. Found Sway had crashed on boot with no connected DRM displays: the session log reported no outputs for workspace selection, then select_workspace failed when the shell mapped. Startup now waits for an active output through Sway IPC before selecting the workspace and starting the shell; IPC disconnect exits without a launch. The dedicated config no longer selects a workspace before outputs exist. Python is an explicit session dependency.
+
+Validation: sh scripts/check-session.sh passed, including initially missing outputs followed by an active TV and IPC failure while waiting; python3 scripts/check-bootstrap.py passed 6 tests. Target Sway configuration validation as denis passed with a headless validation backend. Actual TV wake and post-reboot session results follow in the deployment chapter.

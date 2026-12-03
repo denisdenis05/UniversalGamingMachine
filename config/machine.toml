@@ -8,7 +8,7 @@ enable_bluetooth = true
 enable_display_manager = false
 autologin = false
 packages = [
-  "sway", "xorg-xwayland", "dbus", "pipewire", "pipewire-pulse", "wireplumber",
+  "python", "sway", "xorg-xwayland", "dbus", "pipewire", "pipewire-pulse", "wireplumber",
   "bluez", "bluez-utils", "foot", "xdg-desktop-portal", "xdg-desktop-portal-wlr",
   "xdg-desktop-portal-gtk", "webkit2gtk-4.1", "gtk3", "libappindicator", "librsvg",
   "sddm", "steam", "podman", "distrobox", "slirp4netns", "fuse-overlayfs",

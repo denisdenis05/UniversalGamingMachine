@@ -1,5 +1,15 @@
 #!/bin/sh
 set -eu
+CONSOLE_WORKSPACE=1:console
+OUTPUT_POLL_INTERVAL_SECONDS=1
+while :; do
+  output_description=$(swaymsg -t get_outputs -r) || exit 1
+  if printf '%s' "$output_description" | python3 -c 'import json, sys; sys.exit(not any(output.get("active", False) for output in json.load(sys.stdin)))'; then
+    break
+  fi
+  sleep "$OUTPUT_POLL_INTERVAL_SECONDS"
+done
+swaymsg workspace "$CONSOLE_WORKSPACE" >/dev/null
 # Run inside Sway. Only import variables that actually exist (XWayland may be lazy).
 for name in WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_CONFIG_HOME; do
   if printenv "$name" >/dev/null 2>&1; then

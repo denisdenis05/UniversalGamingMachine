@@ -44,12 +44,33 @@ printf '%s\n' "$*" >> "$ACTION_LOG"
 case "$*" in *reset-failed*) exit 1;; esac
 MOCK
 printf '#!/bin/sh\nexit 0\n' > "$stage/mocks/dbus-update-activation-environment"
+cat > "$stage/mocks/swaymsg" <<'MOCK'
+#!/bin/sh
+if [ "$1" = workspace ]; then
+  printf '%s\n' 'workspace ready' >> "$ACTION_LOG"
+  exit 0
+fi
+if [ ! -f "$OUTPUT_POLL_MARKER" ]; then
+  touch "$OUTPUT_POLL_MARKER"
+  printf '%s\n' '[]'
+else
+  if [ "${OUTPUT_DISCONNECTED:-0}" = 1 ]; then exit 1; fi
+  printf '%s\n' '[{"active":true,"name":"TV"}]'
+fi
+MOCK
 chmod +x "$stage/mocks/"*
 HOME="$stage/home/test" XDG_CONFIG_HOME="$stage/home/test/.config" \
-ACTION_LOG="$stage/actions" PATH="$stage/mocks:$PATH" \
+OUTPUT_POLL_MARKER="$stage/output-polled" ACTION_LOG="$stage/actions" PATH="$stage/mocks:$PATH" \
 WAYLAND_DISPLAY=wayland-test SWAYSOCK=/tmp/mock-sway \
   "$repo/session/gaming-console-start"
+test -f "$stage/output-polled"
+test "$(head -n 1 "$stage/actions")" = 'workspace ready'
 grep -qx -- '--user start --no-block gaming-console-shell.service' "$stage/actions"
 grep -qx -- '--user start --no-block gaming-console-home.service' "$stage/actions"
+if HOME="$stage/home/test" XDG_CONFIG_HOME="$stage/home/test/.config" \
+OUTPUT_DISCONNECTED=1 OUTPUT_POLL_MARKER="$stage/disconnected-output-polled" \
+ACTION_LOG="$stage/disconnected-actions" PATH="$stage/mocks:$PATH" \
+  "$repo/session/gaming-console-start"; then exit 1; fi
+test ! -f "$stage/disconnected-actions"
 for file in "$repo"/scripts/*.sh "$repo"/session/gaming-console-session "$repo"/session/gaming-console-start "$repo"/session/gaming-console-home "$repo"/session/gaming-console-controller; do sh -n "$file"; done
 printf '%s\n' 'PASS: staged installation/removal, desktop entry, shell syntax and preservation checks'

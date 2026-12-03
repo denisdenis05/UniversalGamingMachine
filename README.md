@@ -88,7 +88,7 @@ On either Steam page, press **Options** (keyboard **F10**) for **Force close ste
 Install existing system components:
 
 ```sh
-sudo pacman -S --needed sway xorg-xwayland dbus pipewire pipewire-pulse wireplumber bluez bluez-utils foot xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
+sudo pacman -S --needed python sway xorg-xwayland dbus pipewire pipewire-pulse wireplumber bluez bluez-utils foot xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 sudo ./scripts/install.sh
 sudo ./scripts/configure-user.sh denis
 systemctl --user daemon-reload
