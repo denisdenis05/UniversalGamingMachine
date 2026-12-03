@@ -264,6 +264,7 @@ fn main() {
             console_actions::receiver_status,
             console_actions::receiver_set_enabled,
             console_actions::suspend_machine,
+            console_actions::reboot_machine,
             frontend_ready,
             configuration,
             controller_status,

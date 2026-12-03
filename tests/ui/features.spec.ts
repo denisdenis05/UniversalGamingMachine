@@ -45,8 +45,13 @@ async function mockNative(page: Page) {
           w.operations.push({ command, args });
           return null;
         }
-        if (command === "suspend_machine") {
+        if (command === "suspend_machine" || command === "reboot_machine") {
+          if (w.powerError) throw new Error(w.powerError);
           w.operations.push({ command, args });
+          if (w.holdPowerAction)
+            await new Promise<void>((resolve) => {
+              w.completePowerAction = resolve;
+            });
           return null;
         }
         if (command === "controller_status")
@@ -201,6 +206,10 @@ test("Options popup closes only the selected environment and blocks tab changes"
   await expect(dialog).toBeVisible();
   await press(page, "up");
   await expect(
+    page.getByRole("button", { name: "Restart system" }),
+  ).toBeFocused();
+  await press(page, "up");
+  await expect(
     page.locator("[data-focus-key=steam-options-sleep]"),
   ).toBeFocused();
   await press(page, "up");
@@ -326,4 +335,71 @@ test("LocalSend controls remain visible at television resolutions", async ({
       page.getByRole("button", { name: "Back", exact: true }),
     ).toBeInViewport();
   }
+});
+
+test("Restart system uses reboot from both Steam menus, Library and Settings", async ({
+  page,
+}) => {
+  await mockNative(page);
+  await page.goto("/");
+  for (const tabName of ["Steam Denis", "Steam Ale", "Library"]) {
+    await page.getByRole("tab", { name: tabName, exact: true }).click();
+    if (tabName === "Library") await press(page, "cancel");
+    await press(page, "options");
+    await expect(page.getByRole("button", { name: /Back$/ })).toBeFocused();
+    await press(page, "up");
+    await expect(
+      page.getByRole("button", { name: "Restart system" }),
+    ).toBeFocused();
+    await press(page, "confirm");
+    await press(page, "cancel");
+  }
+  await page.getByRole("tab", { name: "Settings", exact: true }).click();
+  await page.getByRole("button", { name: "Restart system" }).click();
+  expect(await page.evaluate(() => (window as any).operations)).toEqual(
+    Array.from({ length: 4 }, () => ({ command: "reboot_machine", args: {} })),
+  );
+});
+
+test("Restart denial is displayed and does not request sleep", async ({
+  page,
+}) => {
+  await mockNative(page);
+  await page.goto("/");
+  await page.evaluate(() => {
+    (window as any).powerError =
+      "Reboot unavailable without additional authorization";
+  });
+  await press(page, "options");
+  await page.getByRole("button", { name: "Restart system" }).click();
+  await expect(
+    page.getByText("Reboot unavailable without additional authorization", {
+      exact: true,
+    }),
+  ).toBeVisible();
+  expect(await page.evaluate(() => (window as any).operations)).toEqual([]);
+});
+
+test("A pending restart ignores repeated controller activation", async ({
+  page,
+}) => {
+  await mockNative(page);
+  await page.goto("/");
+  await page.evaluate(() => {
+    (window as any).holdPowerAction = true;
+  });
+  await press(page, "options");
+  await press(page, "up");
+  await press(page, "confirm");
+  await expect(
+    page.getByRole("button", { name: "Restarting…" }),
+  ).toHaveAttribute("aria-disabled", "true");
+  await press(page, "confirm");
+  expect(await page.evaluate(() => (window as any).operations)).toEqual([
+    { command: "reboot_machine", args: {} },
+  ]);
+  await page.evaluate(() => (window as any).completePowerAction());
+  await expect(
+    page.getByRole("button", { name: "Restart system" }),
+  ).toHaveAttribute("aria-disabled", "false");
 });

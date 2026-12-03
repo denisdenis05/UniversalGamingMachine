@@ -26,3 +26,9 @@ export function suspendMachine(): Promise<void> {
     ? invoke("suspend_machine")
     : Promise.reject(new Error("Sleep requires the native application."));
 }
+
+export function rebootMachine(): Promise<void> {
+  return native
+    ? invoke("reboot_machine")
+    : Promise.reject(new Error("Restart requires the native application."));
+}

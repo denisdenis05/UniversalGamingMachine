@@ -103,6 +103,12 @@ export function SettingsPage({
           className={styles.button}
           onError={setMessage}
         />
+        <PowerButton
+          id="settings-restart"
+          action="reboot"
+          className={styles.button}
+          onError={setMessage}
+        />
         <Focusable
           id="settings-refresh"
           className={styles.button}

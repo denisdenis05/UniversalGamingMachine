@@ -104,6 +104,16 @@ export function SteamOptions({
                 onError(message);
               }}
             />
+            <PowerButton
+              id="steam-options-restart"
+              action="reboot"
+              className="steam-option"
+              onError={(message) => {
+                onClose();
+                onError(message);
+              }}
+              disabled={busy}
+            />
             <Focusable
               id="steam-options-back"
               className="steam-option"

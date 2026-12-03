@@ -1,13 +1,15 @@
 polkit.addRule(function (action, subject) {
-  var suspendActions = [
+  var powerActions = [
     "org.freedesktop.login1.suspend",
     "org.freedesktop.login1.suspend-multiple-sessions",
+    "org.freedesktop.login1.reboot",
+    "org.freedesktop.login1.reboot-multiple-sessions",
   ];
   if (
     subject.user === "denis" &&
     subject.local &&
     subject.active &&
-    suspendActions.indexOf(action.id) >= 0
+    powerActions.indexOf(action.id) >= 0
   ) {
     return polkit.Result.YES;
   }

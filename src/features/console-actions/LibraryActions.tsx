@@ -101,6 +101,12 @@ export function LibraryActions({
             className="steam-option"
             onError={onError}
           />
+          <PowerButton
+            id="library-restart"
+            action="reboot"
+            className="steam-option"
+            onError={onError}
+          />
           <p>Stop machine puts the PC to sleep and keeps applications open.</p>
         </>
       )}

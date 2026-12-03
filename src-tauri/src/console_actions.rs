@@ -164,36 +164,120 @@ pub async fn receiver_set_enabled(enabled: bool, app: tauri::AppHandle) -> Resul
     .await
     .map_err(|error| error.to_string())?
 }
-#[tauri::command]
-pub async fn suspend_machine(app: tauri::AppHandle) -> Result<(), String> {
+#[derive(Clone, Copy)]
+enum PowerAction {
+    Suspend,
+    Reboot,
+}
+impl PowerAction {
+    fn method(self) -> &'static str {
+        match self {
+            Self::Suspend => "Suspend",
+            Self::Reboot => "Reboot",
+        }
+    }
+    fn capability_method(self) -> &'static str {
+        match self {
+            Self::Suspend => "CanSuspend",
+            Self::Reboot => "CanReboot",
+        }
+    }
+}
+fn request_power_action(
+    action: PowerAction,
+    capability: impl FnOnce(&str) -> Result<String, String>,
+    request: impl FnOnce(&str) -> Result<(), String>,
+) -> Result<(), String> {
+    let availability = capability(action.capability_method())?;
+    if availability != "yes" {
+        return Err(format!(
+            "{} unavailable without additional authorization ({availability})",
+            action.method()
+        ));
+    }
+    request(action.method()).map_err(|error| format!("Could not {}: {error}", action.method()))
+}
+async fn power_action(app: tauri::AppHandle, action: PowerAction) -> Result<(), String> {
     require_focus(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _operation = POWER_ACTION
             .try_lock()
-            .map_err(|_| "A sleep request is already running")?;
+            .map_err(|_| "A power request is already running")?;
         let connection = zbus::blocking::Connection::system().map_err(|error| error.to_string())?;
         let manager =
             zbus::blocking::Proxy::new(&connection, LOGIN_SERVICE, LOGIN_PATH, LOGIN_MANAGER)
                 .map_err(|error| error.to_string())?;
-        let capability: String = manager
-            .call("CanSuspend", &())
-            .map_err(|error| error.to_string())?;
-        if capability != "yes" {
-            return Err(format!(
-                "Suspend unavailable without additional authorization ({capability})"
-            ));
-        }
-        manager
-            .call::<_, _, ()>("Suspend", &(false,))
-            .map_err(|error| format!("Could not suspend: {error}"))
+        request_power_action(
+            action,
+            |method| manager.call(method, &()).map_err(|error| error.to_string()),
+            |method| {
+                manager
+                    .call::<_, _, ()>(method, &(false,))
+                    .map_err(|error| error.to_string())
+            },
+        )
     })
     .await
     .map_err(|error| error.to_string())?
+}
+#[tauri::command]
+pub async fn suspend_machine(app: tauri::AppHandle) -> Result<(), String> {
+    power_action(app, PowerAction::Suspend).await
+}
+#[tauri::command]
+pub async fn reboot_machine(app: tauri::AppHandle) -> Result<(), String> {
+    power_action(app, PowerAction::Reboot).await
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn power_actions_request_the_correct_logind_operation() {
+        for (action, capability_method, request_method) in [
+            (PowerAction::Suspend, "CanSuspend", "Suspend"),
+            (PowerAction::Reboot, "CanReboot", "Reboot"),
+        ] {
+            request_power_action(
+                action,
+                |method| {
+                    assert_eq!(method, capability_method);
+                    Ok("yes".into())
+                },
+                |method| {
+                    assert_eq!(method, request_method);
+                    Ok(())
+                },
+            )
+            .unwrap();
+        }
+    }
+    #[test]
+    fn reboot_does_not_request_authentication_or_bypass_denial() {
+        for availability in ["no", "challenge", "na"] {
+            let result = request_power_action(
+                PowerAction::Reboot,
+                |_| Ok(availability.into()),
+                |_| panic!("Denied reboot must not be requested"),
+            );
+            assert!(result.unwrap_err().contains(availability));
+        }
+        assert_eq!(
+            request_power_action(
+                PowerAction::Reboot,
+                |_| Err("Service unavailable".into()),
+                |_| panic!("Unavailable logind must not be called")
+            ),
+            Err("Service unavailable".into())
+        );
+        assert!(request_power_action(
+            PowerAction::Reboot,
+            |_| Ok("yes".into()),
+            |_| Err("Inhibited".into())
+        )
+        .unwrap_err()
+        .contains("Inhibited"));
+    }
     #[test]
     fn receiving_preserves_tls_identity_and_sets_destination_without_changing_user_profile() {
         let identity = "fixture-certificate";
