@@ -12,7 +12,7 @@ import emulator_input
 REPOSITORY = Path(__file__).resolve().parent.parent
 PROFILES = REPOSITORY / "config/emulator-profiles"
 ARC_ADAPTER = "Intel(R) Arc(tm) B580 Graphics (BMG G21)"
-PCSX2_RENDERER_OPENGL = "12"
+PCSX2_RENDERER_VULKAN = "14"
 GPU_SELECTOR = "pci-0000_03_00_0!"
 DEFAULT_BIOS_FILENAME = "BIOS.bin"
 
@@ -45,7 +45,7 @@ def configure(home, configuration_directory, bios, controllers=None):
     settings = configparser.ConfigParser(interpolation=None)
     settings.optionxform = str
     settings.read_string(template)
-    assert settings["EmuCore/GS"]["Renderer"] == PCSX2_RENDERER_OPENGL
+    assert settings["EmuCore/GS"]["Renderer"] == PCSX2_RENDERER_VULKAN
     preserve_and_write(configuration_directory / "PCSX2/inis/PCSX2.ini", template)
     playstation3 = configuration_directory / "rpcs3"
     graphics_path = playstation3 / "config.yml"
@@ -87,7 +87,7 @@ def configure(home, configuration_directory, bios, controllers=None):
     ]:
         engine = engines.setdefault(platform, {})
         if platform == "ps2":
-            engine.setdefault("environment", {})["DRI_PRIME"] = GPU_SELECTOR.rstrip("!")
+            engine.setdefault("environment", {})["DRI_PRIME"] = GPU_SELECTOR
         engine["enabled"] = True
         engine["program"] = program
         engine["arguments"] = arguments
@@ -99,7 +99,7 @@ def configure(home, configuration_directory, bios, controllers=None):
         f"PCSX2 BIOS: {selected_bios} ({'present' if selected_bios.is_file() else 'missing; supply your BIOS dump'})"
     )
     print(
-        "Configured PCSX2 OpenGL/Arc and RPCS3 Vulkan/Arc, fullscreen launch and SDL multiplayer with native HID access"
+        "Configured pinned PCSX2 Vulkan/Arc and RPCS3 Vulkan/Arc, fullscreen launch and SDL multiplayer with native HID access"
     )
 
 
