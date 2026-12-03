@@ -81,14 +81,14 @@ The Library reads your real launchers from `~/.config/gaming-console/library.tom
 
 Settings offers Wi-Fi discovery/connection, Bluetooth discovery/pairing/connection, emulator readiness and About. A controller keyboard enters Wi-Fi passwords. It uses existing **NetworkManager (`nmcli`)** and **BlueZ (`bluetoothctl`)**, with your normal active-session permissions. Missing services are reported; the app does not replace systemd-networkd or change service startup. See [connection prerequisites and limitations](docs/settings.md), including enterprise Wi-Fi and Bluetooth PIN/confirmation requirements.
 
-On either Steam page, press **Options** (keyboard **F10**) for **Force close steam** and **Back**. A trusted per-launcher `[steam.force_close]` command must be configured; existing custom configuration is preserved and is not assigned an inferred process-kill action. The provided defaults close host Steam or the named isolated profile, respectively. See [Steam Options](docs/steam-options.md). Back is selected initially; Circle cancels. Closing the final window on the active Steam workspace returns to the shell through Sway window-event subscriptions; other running windows and games remain foregrounded. See [Steam-exit recovery](docs/steam-exit-recovery.md).
+On either Steam page, press **Options** (keyboard **F10**) for **Force close steam**, **Stop machine**, **Restart system** and **Back**. A trusted per-launcher `[steam.force_close]` command must be configured; existing custom configuration is preserved and is not assigned an inferred process-kill action. The provided defaults close host Steam or the named isolated profile, respectively. See [Steam Options](docs/steam-options.md). Back is selected initially; Circle cancels. Closing the final window on the active Steam workspace returns to the shell through Sway window-event subscriptions; other running windows and games remain foregrounded. See [Steam-exit recovery](docs/steam-exit-recovery.md).
 
 ## Dedicated Gaming Console session
 
 Install existing system components:
 
 ```sh
-sudo pacman -S --needed python sway xorg-xwayland dbus pipewire pipewire-pulse wireplumber bluez bluez-utils foot xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
+sudo pacman -S --needed python python-yaml sdl3 sway xorg-xwayland dbus pipewire pipewire-pulse wireplumber bluez bluez-utils foot xdg-desktop-portal xdg-desktop-portal-wlr xdg-desktop-portal-gtk
 sudo ./scripts/install.sh
 sudo ./scripts/configure-user.sh denis
 systemctl --user daemon-reload
