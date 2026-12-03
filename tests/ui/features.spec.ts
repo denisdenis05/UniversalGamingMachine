@@ -295,3 +295,35 @@ test("Stop machine is present on both Steam menus and directly in Settings", asy
     args: {},
   });
 });
+
+test("LocalSend controls remain visible at television resolutions", async ({
+  page,
+}) => {
+  await mockNative(page);
+  for (const viewport of [
+    { width: 1920, height: 1080 },
+    { width: 3840, height: 2160 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await page.goto("/");
+    await expect(page.locator("[data-focus-key=launch]")).toBeFocused();
+    await page.getByRole("tab", { name: "Library", exact: true }).click();
+    await expect(
+      page.getByRole("heading", { name: "Library", exact: true }),
+    ).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("F10");
+    await page.getByRole("button", { name: /Receive games/ }).click();
+    const dialog = page.getByRole("dialog", {
+      name: "Receive games with LocalSend",
+    });
+    await expect(dialog).toBeVisible();
+    const bounds = await dialog.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.y).toBeGreaterThanOrEqual(0);
+    expect(bounds!.y + bounds!.height).toBeLessThanOrEqual(viewport.height);
+    await expect(
+      page.getByRole("button", { name: "Back", exact: true }),
+    ).toBeInViewport();
+  }
+});

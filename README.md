@@ -172,3 +172,5 @@ Additional deliverables:
 - [Test results and known limitations](docs/testing.md)
 
 Original source is MIT licensed; third-party dependencies keep their own licenses. Inter is bundled under the SIL Open Font License in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No Sony/Valve screenshots or artwork ship in the application.
+
+LocalSend receiving, the Stop machine sleep action, and PlayStation setup are documented in [Receiving games and sleeping](docs/receiving-and-sleep.md).

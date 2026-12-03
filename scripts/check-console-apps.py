@@ -33,6 +33,23 @@ class ApplicationInstallTests(unittest.TestCase):
                 self.assertFalse((root / "should-not-exist").exists())
                 installer.install(application, archive_path)
 
+    def test_appimage_symlinked_extraction_moves_real_contents(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            image = root / "image"
+            image.write_bytes(b"fixture image")
+            application = {"name": "fixture", "version": "1", "format": "appimage", "command": "fixture", "executable": "AppRun"}
+            def extract_image(*arguments, **keywords):
+                staging = keywords["cwd"]
+                (staging / "AppDir").mkdir()
+                (staging / "AppDir/AppRun").write_text("fixture executable")
+                (staging / "squashfs-root").symlink_to("AppDir", target_is_directory=True)
+            with patch.object(installer, "APPLICATION_DIRECTORY", root / "applications"), patch.object(installer, "COMMAND_DIRECTORY", root / "bin"), patch.object(installer.subprocess, "run", extract_image):
+                installer.install(application, image)
+                installed = root / "applications/fixture/1"
+                self.assertFalse(installed.is_symlink())
+                self.assertEqual((installed / "AppRun").read_text(), "fixture executable")
+
     def test_download_rejects_mismatched_contents_before_installation(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

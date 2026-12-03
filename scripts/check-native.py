@@ -34,6 +34,10 @@ with tempfile.TemporaryDirectory(prefix="gaming-console-native-") as temporary:
     close_marker = root / "closed"
     library_marker = root / "library-launched"
     secret_marker = root / "test-password-pipe"
+    receiver_marker = root / "receiver-active"
+    receiver_preferences = root / "data/gaming-console/localsend/org.localsend.localsend_app/shared_preferences.json"
+    receiver_preferences.parent.mkdir(parents=True)
+    receiver_preferences.write_text(json.dumps({"flutter.ls_security_context": "fixture identity"}))
     launcher = root / "launcher"
     launcher.write_text('#!/bin/sh\nprintf "%s" "$1:$DRI_PRIME" > "$2"\n')
     launcher.chmod(0o755)
@@ -86,11 +90,22 @@ case "$*" in
   info*) printf 'Paired: no\\nConnected: no\\n';;
 esac
 ''')
+    (mocks / "systemctl").write_text('''#!/bin/sh
+case "$*" in
+  "--user show --property=ActiveState --value gaming-console-receiver.service")
+    if [ -f "$GC_TEST_RECEIVER_MARKER" ]; then printf 'active\\n'; else printf 'inactive\\n'; fi;;
+  "--user start gaming-console-receiver.service") touch "$GC_TEST_RECEIVER_MARKER";;
+  "--user stop gaming-console-receiver.service") rm -f "$GC_TEST_RECEIVER_MARKER";;
+  *) exit 42;;
+esac
+''')
     for mock in mocks.iterdir(): mock.chmod(0o755)
     notify = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
     notify.bind(str(root / "notify.sock"))
     notify.settimeout(15)
     environment = os.environ.copy()
+    environment["HOME"] = str(root)
+    environment["GC_TEST_RECEIVER_MARKER"] = str(receiver_marker)
     environment["XDG_DATA_HOME"] = str(root / "data")
     environment["PATH"] = str(mocks) + os.pathsep + environment.get("PATH", "")
     environment["GC_TEST_SECRET_MARKER"] = str(secret_marker)
@@ -137,6 +152,16 @@ esac
                 return request("POST",prefix+"/execute/sync",{"script":script,"args":[]})
             until(lambda: js('return document.querySelectorAll("[role=tab]").length===4 && document.querySelector("[role=tab]").textContent==="Steam Denis"'))
             assert b"READY=1" in notify.recv(1024)
+            js('window.__TAURI_INTERNALS__.invoke("receiver_set_enabled",{enabled:true}).catch(error=>{window.receiverError=String(error)});return true')
+            until(receiver_marker.exists)
+            receiver_values = json.loads(receiver_preferences.read_text())
+            assert receiver_values["flutter.ls_security_context"] == "fixture identity"
+            assert receiver_values["flutter.ls_destination"] == str(root / "Games/Incoming")
+            assert receiver_values["flutter.ls_alias"] == "Gaming Console"
+            assert receiver_values["flutter.ls_quick_save"] == "on"
+            assert receiver_preferences.stat().st_mode & 0o777 == 0o600
+            js('window.__TAURI_INTERNALS__.invoke("receiver_set_enabled",{enabled:false});return true')
+            until(lambda: not receiver_marker.exists())
             assert js('return Array.from(document.querySelectorAll("[role=tab]")).map(x=>x.textContent)') == ["Steam Denis","Steam Alex","Library","Settings"]
             js('document.querySelector("[data-focus-key=launch]").click(); return true')
             until(lambda: marker.exists())
@@ -197,7 +222,7 @@ esac
             diagnostic_environment = {**environment, "XDG_CONFIG_HOME":str(config_dir.parent)}
             snapshot = json.loads(subprocess.check_output([str(binary), "--scan-library"], env=diagnostic_environment, text=True, timeout=30))
             assert any(game["path"] == str(unknown_image) and game["platform"] == "ps2" for game in snapshot["games"])
-            print("PASS: copied native Tauri app; names/launch/close/settings; real ISO classification and persisted verification checksum; literal emulator launch and GPU environment; live import/removal; persisted platform override; no real emulator, radio or disc mutations")
+            print("PASS: copied native Tauri app; names/launch/close/settings; typed receiver start/stop and XDG data preferences; real ISO classification and persisted verification checksum; literal emulator launch and GPU environment; live import/removal; persisted platform override; no real emulator, radio or disc mutations")
         finally:
             if session:
                 try:

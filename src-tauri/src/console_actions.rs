@@ -4,7 +4,7 @@ use tauri::Manager;
 
 const RECEIVER_UNIT: &str = "gaming-console-receiver.service";
 const RECEIVER_ALIAS: &str = "Gaming Console";
-const RECEIVER_CONFIGURATION_DIRECTORY: &str = "gaming-console/localsend";
+const RECEIVER_DATA_DIRECTORY: &str = "gaming-console/localsend";
 const LOCALSEND_PREFERENCES: &str = "org.localsend.localsend_app/shared_preferences.json";
 const INCOMING_DIRECTORY: &str = "Games/Incoming";
 const LOGIN_SERVICE: &str = "org.freedesktop.login1";
@@ -127,10 +127,10 @@ pub async fn receiver_set_enabled(enabled: bool, app: tauri::AppHandle) -> Resul
             return Ok(());
         }
         let destination = destination()?;
-        let configuration_directory = dirs::config_dir()
-            .ok_or("Configuration directory unavailable")?
-            .join(RECEIVER_CONFIGURATION_DIRECTORY);
-        let preferences_path = configuration_directory.join(LOCALSEND_PREFERENCES);
+        let receiver_data_directory = dirs::data_local_dir()
+            .ok_or("Data directory unavailable")?
+            .join(RECEIVER_DATA_DIRECTORY);
+        let preferences_path = receiver_data_directory.join(LOCALSEND_PREFERENCES);
         fs::create_dir_all(
             preferences_path
                 .parent()

@@ -1,0 +1,14 @@
+polkit.addRule(function (action, subject) {
+  var suspendActions = [
+    "org.freedesktop.login1.suspend",
+    "org.freedesktop.login1.suspend-multiple-sessions",
+  ];
+  if (
+    subject.user === "denis" &&
+    subject.local &&
+    subject.active &&
+    suspendActions.indexOf(action.id) >= 0
+  ) {
+    return polkit.Result.YES;
+  }
+});

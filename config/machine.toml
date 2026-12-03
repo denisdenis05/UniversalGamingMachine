@@ -11,6 +11,7 @@ packages = [
   "python", "sway", "xorg-xwayland", "dbus", "pipewire", "pipewire-pulse", "wireplumber",
   "bluez", "bluez-utils", "foot", "xdg-desktop-portal", "xdg-desktop-portal-wlr",
   "xdg-desktop-portal-gtk", "webkit2gtk-4.1", "gtk3", "libappindicator", "librsvg",
+  "python-yaml", "python-tomlkit", "libayatana-appindicator", "libayatana-indicator", "ayatana-ido",
   "sddm", "steam", "podman", "distrobox", "slirp4netns", "fuse-overlayfs",
   "mesa", "vulkan-intel", "lib32-mesa", "lib32-vulkan-intel", "vulkan-tools",
   "udisks2", "cdrtools", "cdrdao", "ddrescue",

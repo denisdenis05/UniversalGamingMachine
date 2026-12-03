@@ -54,7 +54,9 @@ def install(application, cached):
                 extracted_image.chmod(0o755)
                 subprocess.run([str(extracted_image), "--appimage-extract"], cwd=temporary_directory,
                                check=True, stdout=subprocess.DEVNULL, timeout=EXTRACTION_TIMEOUT_SECONDS)
-                contents = temporary_directory / "squashfs-root"
+                contents = (temporary_directory / "squashfs-root").resolve(strict=True)
+                if not contents.is_relative_to(temporary_directory):
+                    raise ValueError("Extracted AppImage directory escapes staging")
             else:
                 contents = temporary_directory / "contents"
                 contents.mkdir()
