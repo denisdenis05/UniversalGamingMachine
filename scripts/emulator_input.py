@@ -41,6 +41,8 @@ MANAGED_BACKENDS = {
     "mednafen",
 }
 BUILTIN_BACKENDS = {"ppsspp", "PPSSPPSDL", "stella"}
+GAME_MODE_RUNNER = "gamemoderun"
+PCSX2_DISCONNECTED_CONTROLLER = "None"
 INPUT_PREPARATION_BACKUP = ".before-console-input"
 PCSX2_BUTTONS = {
     "Up": "DPadUp",
@@ -409,7 +411,7 @@ def configure_pcsx2(directory, controllers, preferences):
         },
     }
     for slot in range(1, PLAYSTATION2_SLOTS + 1):
-        sections[f"Pad{slot}"] = {"Type": "NotConnected"}
+        sections[f"Pad{slot}"] = {"Type": PCSX2_DISCONNECTED_CONTROLLER}
     for index in range(len(slots)):
         if len(indices) >= len(slots):
             break
@@ -753,25 +755,35 @@ def prepare(backend, directory, controllers, preferences):
     return []
 
 
-def require_stopped_backend(backend):
+def require_stopped_backend(backend, process_directory=Path("/proc")):
     aliases = {
         "pcsx2-qt": {"pcsx2-qt", "pcsx2"},
         "ppsspp": {"PPSSPPSDL", "PPSSPPQt", "ppsspp"},
     }
     process_names = aliases.get(backend, {backend})
-    for process in Path("/proc").iterdir():
+    for process in process_directory.iterdir():
         if not process.name.isdigit():
             continue
         try:
-            if (
-                process.stat().st_uid == os.getuid()
-                and (process / "comm").read_text().strip() in process_names
+            if process.stat().st_uid == os.getuid() and (
+                (process / "comm").read_text().strip() in process_names
+                or (process / "exe").resolve().name in process_names
             ):
                 raise RuntimeError(
                     f"Close {backend} before preparing another controller layout"
                 )
         except (FileNotFoundError, PermissionError, ProcessLookupError):
             continue
+
+
+def launch_command(program, arguments, find_executable=shutil.which):
+    executable = find_executable(program)
+    if not executable:
+        raise RuntimeError(f"Emulator executable unavailable: {program}")
+    performance_runner = find_executable(GAME_MODE_RUNNER)
+    if performance_runner and Path(program).name != GAME_MODE_RUNNER:
+        return performance_runner, [GAME_MODE_RUNNER, executable, *arguments]
+    return executable, [program, *arguments]
 
 
 def main():
@@ -830,10 +842,10 @@ def main():
                     preferences,
                 )
     if not options.apply:
-        executable = shutil.which(program)
-        if not executable:
-            raise RuntimeError(f"Emulator executable unavailable: {program}")
-        os.execv(executable, [program, *extra_arguments, *options.arguments])
+        executable, arguments = launch_command(
+            program, [*extra_arguments, *options.arguments]
+        )
+        os.execv(executable, arguments)
 
 
 if __name__ == "__main__":

@@ -29,6 +29,10 @@ class PlayStationConfigurationTests(unittest.TestCase):
             result = tomlkit.parse(emulator_path.read_text())
             self.assertEqual(list(result["roots"]), ["/custom/games"])
             self.assertEqual(result["engines"]["psp"]["program"], "custom-psp")
+            self.assertEqual(
+                result["engines"]["ps2"]["environment"]["DRI_PRIME"], "pci-0000_03_00_0"
+            )
+            self.assertEqual(result["environment"]["DRI_PRIME"], "pci-0000_03_00_0!")
             required_bios = Path(result["engines"]["ps2"]["requires"][0])
             self.assertFalse(required_bios.exists())
             self.assertEqual(required_bios, home / "Games/BIOS/PS2/BIOS.bin")
@@ -50,7 +54,7 @@ class PlayStationConfigurationTests(unittest.TestCase):
             self.assertEqual(settings["Pad1"]["Cross"], "SDL-0/FaceSouth")
             self.assertEqual(settings["UI"]["SettingsVersion"], "1")
             self.assertEqual(settings["Filenames"]["BIOS"], "BIOS.bin")
-            self.assertEqual(settings["EmuCore/GS"]["Renderer"], "14")
+            self.assertEqual(settings["EmuCore/GS"]["Renderer"], "12")
             self.assertEqual(settings["Pad2"]["Cross"], "SDL-1/FaceSouth")
 
     def test_explicit_bios_path_is_used_without_copying_or_faking_it(self):

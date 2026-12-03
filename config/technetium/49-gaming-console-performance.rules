@@ -1,0 +1,6 @@
+polkit.addRule(function (action, subject) {
+    if (action.id === "com.feralinteractive.GameMode.governor-helper" &&
+        subject.user === "denis") {
+        return polkit.Result.YES;
+    }
+});

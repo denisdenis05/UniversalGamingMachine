@@ -41,6 +41,55 @@ def read_ini(path):
 
 
 class EmulatorInputTests(unittest.TestCase):
+    def test_running_appimage_is_identified_by_its_executable(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = Path(temporary)
+            process = directory / "123"
+            process.mkdir()
+            (process / "comm").write_text("AppRun\n")
+            (process / "exe").symlink_to("/opt/pcsx2/usr/bin/pcsx2-qt")
+            with self.assertRaisesRegex(RuntimeError, "Close pcsx2-qt"):
+                emulator_input.require_stopped_backend("pcsx2-qt", directory)
+            emulator_input.require_stopped_backend("rpcs3", directory)
+
+    def test_performance_runner_preserves_literal_arguments(self):
+        programs = {
+            "pcsx2-qt": "/usr/local/bin/pcsx2-qt",
+            "gamemoderun": "/usr/bin/gamemoderun",
+        }
+        command = emulator_input.launch_command(
+            "pcsx2-qt", ["--", "/games/a ; b.iso"], programs.get
+        )
+        self.assertEqual(
+            command,
+            (
+                "/usr/bin/gamemoderun",
+                ["gamemoderun", "/usr/local/bin/pcsx2-qt", "--", "/games/a ; b.iso"],
+            ),
+        )
+
+    def test_missing_optional_performance_runner_uses_direct_launch(self):
+        self.assertEqual(
+            emulator_input.launch_command(
+                "rpcs3", ["game"], {"rpcs3": "/usr/bin/rpcs3"}.get
+            ),
+            ("/usr/bin/rpcs3", ["rpcs3", "game"]),
+        )
+
+    def test_missing_emulator_is_reported_before_performance_launch(self):
+        with self.assertRaisesRegex(RuntimeError, "Emulator executable unavailable"):
+            emulator_input.launch_command(
+                "missing", [], {"gamemoderun": "/usr/bin/gamemoderun"}.get
+            )
+
+    def test_performance_runner_is_not_wrapped_twice(self):
+        self.assertEqual(
+            emulator_input.launch_command(
+                "gamemoderun", ["rpcs3"], {"gamemoderun": "/usr/bin/gamemoderun"}.get
+            ),
+            ("/usr/bin/gamemoderun", ["gamemoderun", "rpcs3"]),
+        )
+
     def test_two_different_gamepads_get_separate_ps2_ports_and_keep_other_settings(
         self,
     ):
@@ -55,6 +104,7 @@ class EmulatorInputTests(unittest.TestCase):
             self.assertEqual(settings["Pad1"]["Cross"], "SDL-0/FaceSouth")
             self.assertEqual(settings["Pad2"]["Cross"], "SDL-1/FaceSouth")
             self.assertEqual(settings["Pad2"]["Type"], "DualShock2")
+            self.assertEqual(settings["Pad8"]["Type"], "None")
             self.assertEqual(settings["Filenames"]["BIOS"], "owned.bin")
             self.assertEqual(settings["EmuCore/GS"]["Renderer"], "14")
             self.assertEqual(
@@ -83,6 +133,7 @@ class EmulatorInputTests(unittest.TestCase):
             )
             settings = read_ini(directory / "PCSX2/inis/PCSX2.ini")
             self.assertEqual(settings["Pad2"]["Type"], "DualShock2")
+            self.assertEqual(settings["Pad8"]["Type"], "None")
             self.assertEqual(settings["Pad2"]["Cross"], "SDL-1/FaceSouth")
 
     def test_four_and_eight_ps2_controllers_enable_distinct_multitap_slots(self):

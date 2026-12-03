@@ -58,3 +58,9 @@ The PlayStation reports use the installed AppImage's bundled SDL library where a
 - [Mednafen Linux joystick identifiers](https://github.com/libretro-mirrors/mednafen-git/blob/master/src/drivers/Joystick_Linux.cpp).
 
 `python3 scripts/check-emulator-input.py` checks separate ports for mixed/identical devices, PS2 hotplug-ready normal ports and four/eight-player multitap layouts, preserved unrelated settings/backups, native Mednafen identifiers/bindings, ares raw mapping differences, RetroArch normalized mappings, Dolphin/Amiga four-player selection and invalid/disabled preferences. Rust checks literal launcher arguments with/without preparation. Real device enumeration and installed-backend parsing supplement these tests; gameplay, rumble, gyro and four physical controllers require separate hardware acceptance.
+
+## Performance and duplicate launches
+
+When Arch's optional `gamemode` package is installed, the helper executes through `gamemoderun`, preserving literal arguments. GameMode owns performance requests and restoration; configure its authorization for the gaming user. The machine package list includes it. Missing GameMode preserves direct launching. Existing controller backends and custom launchers retain their arguments.
+
+The running-emulator check examines the executable name as well as the process name, because the official PCSX2 AppImage can appear as `AppRun`. This prevents a second launch from rewriting the active emulator's settings. It is not a general process supervisor or a substitute for emulator-owned window handling.
