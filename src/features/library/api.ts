@@ -57,3 +57,28 @@ export const ejectMedia = (id: string) =>
       );
 export const refreshMedia = () =>
   native ? invoke<void>("emulation_refresh") : Promise.resolve();
+
+export interface MediaJob {
+  entry: string;
+  operation: string;
+  phase: "idle" | "running" | "completed" | "cancelled" | "failed";
+  completed_bytes: number;
+  total_bytes: number | null;
+  message: string;
+}
+export const mediaJobStatus = () =>
+  native
+    ? invoke<MediaJob | null>("emulation_job_status")
+    : Promise.resolve(null);
+export const cancelMediaJob = () =>
+  native ? invoke<void>("emulation_job_cancel") : Promise.resolve();
+export const verifyMedia = (id: string) =>
+  native
+    ? invoke<void>("emulation_verify", { id })
+    : Promise.reject(
+        new Error("Verification requires the native application."),
+      );
+export const importMedia = (id: string) =>
+  native
+    ? invoke<void>("emulation_import", { id })
+    : Promise.reject(new Error("Disc import requires the native application."));

@@ -97,6 +97,7 @@ pub struct Configuration {
     pub iso_inspector: String,
     pub detector_timeout_seconds: u64,
     pub optical_discs: bool,
+    pub import_directory: Option<PathBuf>,
     pub environment: BTreeMap<String, String>,
     pub engines: BTreeMap<String, Engine>,
     pub games: BTreeMap<String, Engine>,
@@ -111,6 +112,7 @@ impl Default for Configuration {
             iso_inspector: DEFAULT_ISO_INSPECTOR.into(),
             detector_timeout_seconds: DEFAULT_DETECTOR_TIMEOUT_SECONDS,
             optical_discs: true,
+            import_directory: None,
             environment: BTreeMap::new(),
             engines: BTreeMap::new(),
             games: BTreeMap::new(),
@@ -134,6 +136,13 @@ impl Configuration {
         engine
     }
     pub fn validate(self) -> Result<Self, String> {
+        if self
+            .import_directory
+            .as_ref()
+            .is_some_and(|path| !path.is_absolute())
+        {
+            return Err("Disc import directory must be absolute".into());
+        }
         if self.environment.iter().any(|(name, value)| {
             name.is_empty() || name.contains(['=', '\0']) || value.contains('\0')
         }) {

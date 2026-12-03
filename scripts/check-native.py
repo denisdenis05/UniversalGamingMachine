@@ -170,6 +170,14 @@ esac
             js('Array.from(document.querySelectorAll(".library-game")).find(element=>element.textContent.includes("misleading-xbox")).click();return true')
             until(emulator_marker.exists)
             assert emulator_marker.read_text() == f"{emulator_image}:native-arc-test"
+            js('const entry=Array.from(document.querySelectorAll(".library-game")).find(element=>element.textContent.includes("misleading-xbox"));window.__TAURI_INTERNALS__.invoke("emulation_verify",{id:entry.dataset.focusKey.slice("library-".length)}).catch(error=>{window.nativeVerificationError=String(error)});return true')
+            until(lambda: js('return document.querySelector("[data-focus-key=library-job]")'))
+            assert not js('return window.nativeVerificationError || null')
+            js('document.querySelector("[data-focus-key=library-job]").click();return true')
+            until(lambda: js('return document.querySelector("#media-job-title")?.textContent.includes("verification")'))
+            until(lambda: js('return document.querySelector(".media-job-message")?.textContent.includes("Verified.")'))
+            assert (root / "data/gaming-console/media-checksums.json").exists()
+            js('document.querySelector("[data-focus-key=media-job-back]").click();return true')
             imported_image = media_directory / "imported-while-running.iso"
             shutil.copy2(emulator_image, imported_image)
             until(lambda: js('return Array.from(document.querySelectorAll(".library-game")).some(element=>element.textContent.includes("imported-while-running"))'))
@@ -189,7 +197,7 @@ esac
             diagnostic_environment = {**environment, "XDG_CONFIG_HOME":str(config_dir.parent)}
             snapshot = json.loads(subprocess.check_output([str(binary), "--scan-library"], env=diagnostic_environment, text=True, timeout=30))
             assert any(game["path"] == str(unknown_image) and game["platform"] == "ps2" for game in snapshot["games"])
-            print("PASS: copied native Tauri app; names/launch/close/settings; real ISO classification; literal emulator launch and GPU environment; live import/removal; persisted platform override; no real emulator, radio or disc mutations")
+            print("PASS: copied native Tauri app; names/launch/close/settings; real ISO classification and persisted verification checksum; literal emulator launch and GPU environment; live import/removal; persisted platform override; no real emulator, radio or disc mutations")
         finally:
             if session:
                 try:

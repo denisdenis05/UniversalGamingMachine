@@ -3,6 +3,7 @@ detector = "rpcli"
 iso_inspector = "isoinfo"
 detector_timeout_seconds = 8
 optical_discs = true
+import_directory = "/home/denis/Games/Imported"
 
 [environment]
 

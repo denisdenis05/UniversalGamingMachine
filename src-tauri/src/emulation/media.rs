@@ -5,6 +5,7 @@ use std::{
 };
 use walkdir::WalkDir;
 
+pub const IMPORT_STAGING_PREFIX: &str = ".gaming-import-";
 const MAXIMUM_WBFS_PARTS: usize = 9;
 const MAXIMUM_DISC_FILES: usize = 100;
 const GDI_COLUMN_COUNT: usize = 6;
@@ -221,6 +222,15 @@ pub fn candidates(roots: &[PathBuf]) -> (Vec<(PathBuf, Result<Media, String>)>, 
                     continue;
                 }
             };
+            if entry.file_type().is_dir()
+                && entry
+                    .file_name()
+                    .to_string_lossy()
+                    .starts_with(IMPORT_STAGING_PREFIX)
+            {
+                contents.skip_current_dir();
+                continue;
+            }
             if entry.file_type().is_dir()
                 && PS3_MARKERS
                     .iter()

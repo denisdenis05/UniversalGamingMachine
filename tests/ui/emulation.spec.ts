@@ -14,6 +14,7 @@ async function installBridge(page: Page) {
     browser.operations = [];
     browser.assignedPlatform = null;
     browser.includeDisc = true;
+    browser.mediaJob = null;
     let nextIdentifier = 1;
     const callbacks = new Map<number, Function>();
     const listeners = new Map<string, number[]>();
@@ -103,6 +104,41 @@ async function installBridge(page: Page) {
                 : []),
             ],
           };
+        if (command === "emulation_readiness")
+          return Array.from({ length: 5 }, (_, position) => ({
+            platform: `fixture-${position}`,
+            label: `Emulator ${position}`,
+            program: "fixture-backend",
+            enabled: true,
+            executable: position === 0,
+            missing_requirements: [],
+            version: position === 0 ? "Fixture version" : null,
+            version_error: null,
+            experimental: false,
+          }));
+        if (command === "emulation_job_status") return browser.mediaJob;
+        if (command === "emulation_verify" || command === "emulation_import") {
+          browser.operations.push({ command, commandArguments });
+          browser.mediaJob = {
+            entry: commandArguments.id,
+            operation:
+              command === "emulation_verify" ? "verification" : "disc import",
+            phase: "running",
+            completed_bytes: 1048576,
+            total_bytes: 2097152,
+            message: "Reading fixture…",
+          };
+          return null;
+        }
+        if (command === "emulation_job_cancel") {
+          browser.operations.push({ command });
+          browser.mediaJob = {
+            ...browser.mediaJob,
+            phase: "cancelled",
+            message: "Operation cancelled",
+          };
+          return null;
+        }
         if (command === "emulation_identify") {
           browser.assignedPlatform = commandArguments.platform;
           browser.operations.push({ command, commandArguments });
@@ -231,4 +267,97 @@ test("media chooser stays within television viewports", async ({ page }) => {
       path: `artifacts/library-media-${viewport.height}p.png`,
     });
   }
+});
+
+test("media verification exposes progress, contains controller input and cancels once", async ({
+  page,
+}) => {
+  await installBridge(page);
+  await page.goto("/");
+  await page.getByRole("tab", { name: LIBRARY_TAB_NAME }).click();
+  await page.evaluate(() => {
+    (window as any).assignedPlatform = "ps2";
+    (window as any).libraryChanged();
+  });
+  const entry = page.getByRole("button", {
+    name: new RegExp(SYNTHETIC_MEDIA_TITLE),
+  });
+  await expect(entry).toContainText("pcsx2-qt");
+  await entry.hover();
+  await controllerPress(page, "options");
+  await page
+    .getByRole("button", { name: "Verify media / find identical copies" })
+    .hover();
+  await controllerPress(page, "confirm");
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toContainText("verification");
+  await expect(page.getByRole("progressbar")).toHaveAttribute("value", "50");
+  await controllerPress(page, "next");
+  await expect(
+    page.getByRole("tab", { name: LIBRARY_TAB_NAME }),
+  ).toHaveAttribute("aria-selected", "true");
+  await page.getByRole("button", { name: "Cancel operation" }).hover();
+  await controllerPress(page, "confirm");
+  await expect(dialog).toContainText("Operation cancelled");
+  await controllerPress(page, "cancel");
+  await expect(dialog).not.toBeVisible();
+  expect(await page.evaluate(() => (window as any).operations)).toEqual([
+    { command: "emulation_verify", commandArguments: { id: "media-fixture" } },
+    { command: "emulation_job_cancel" },
+  ]);
+});
+
+test("disc import runs in the background and can be reopened after navigating tabs", async ({
+  page,
+}) => {
+  await installBridge(page);
+  await page.goto("/");
+  await page.getByRole("tab", { name: LIBRARY_TAB_NAME }).click();
+  await page
+    .getByRole("button", { name: new RegExp(PHYSICAL_DISC_TITLE) })
+    .hover();
+  await controllerPress(page, "options");
+  await page.getByRole("button", { name: "Import disc to storage" }).click();
+  await expect(page.getByRole("dialog")).toContainText("disc import");
+  await controllerPress(page, "cancel");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+  await controllerPress(page, "next");
+  await expect(page.getByRole("tab", { name: "Settings" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
+  await controllerPress(page, "previous");
+  await expect(
+    page.getByRole("button", { name: /disc import.*View progress/ }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: /disc import.*View progress/ })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Reading fixture");
+  expect(await page.evaluate(() => (window as any).operations)).toEqual([
+    { command: "emulation_import", commandArguments: { id: "media-disc" } },
+  ]);
+});
+
+test("Settings exposes backend availability and controller pagination", async ({
+  page,
+}) => {
+  await installBridge(page);
+  await page.goto("/");
+  await page.getByRole("tab", { name: "Settings" }).click();
+  await page.getByRole("button", { name: "Emulators", exact: true }).hover();
+  await controllerPress(page, "confirm");
+  await page.getByRole("button", { name: "Check backends" }).hover();
+  await controllerPress(page, "confirm");
+  await expect(page.getByLabel("Emulator readiness")).toContainText(
+    "Backend found",
+  );
+  await expect(page.getByLabel("Emulator readiness")).toContainText(
+    "Install backend",
+  );
+  await page.getByRole("button", { name: "Next backends" }).hover();
+  await controllerPress(page, "confirm");
+  await expect(page.getByLabel("Emulator readiness")).toContainText(
+    "Emulator 4",
+  );
 });

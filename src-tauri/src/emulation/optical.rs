@@ -20,6 +20,9 @@ pub struct Disc {
     pub drive: String,
     pub label: String,
     pub media_detected_at: u64,
+    pub media_type: String,
+    pub size_bytes: u64,
+    pub audio_tracks: u32,
 }
 fn boolean(properties: &HashMap<String, OwnedValue>, name: &str) -> bool {
     properties
@@ -94,6 +97,19 @@ pub(super) fn parse_objects(objects: &Objects) -> Vec<Disc> {
             drive: drive_path.to_string(),
             media_detected_at: drive
                 .get("TimeMediaDetected")
+                .and_then(|value| u64::try_from(value).ok())
+                .unwrap_or_default(),
+            media_type: drive
+                .get("Media")
+                .and_then(|value| <&str>::try_from(value).ok())
+                .unwrap_or_default()
+                .into(),
+            audio_tracks: drive
+                .get("OpticalNumAudioTracks")
+                .and_then(|value| u32::try_from(value).ok())
+                .unwrap_or(u32::MAX),
+            size_bytes: block
+                .get("Size")
                 .and_then(|value| u64::try_from(value).ok())
                 .unwrap_or_default(),
             label: label

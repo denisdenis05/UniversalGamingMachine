@@ -533,3 +533,220 @@ fn readiness_reports_missing_firmware_and_bounded_opt_in_versions() {
     assert_eq!(report.version.as_deref(), Some("test version"));
     assert_eq!(report.missing_requirements, vec!["/missing-test-firmware"]);
 }
+
+#[test]
+fn jobs_reject_duplicates_cancel_and_allow_a_subsequent_operation() {
+    use super::jobs::{Jobs, Phase};
+    let jobs = std::sync::Arc::new(Jobs::default());
+    let job = jobs.begin("fixture", "verification").unwrap();
+    assert!(jobs.begin("second", "import").is_err());
+    job.progress(4, Some(8), "reading");
+    assert_eq!(jobs.status().completed_bytes, 4);
+    jobs.cancel();
+    assert!(job.check().is_err());
+    job.finish(Err("Operation cancelled".into()));
+    assert!(matches!(jobs.status().phase, Phase::Cancelled));
+    let next = jobs.begin("second", "verification").unwrap();
+    next.finish(Ok("done".into()));
+    assert!(matches!(jobs.status().phase, Phase::Completed));
+    drop(jobs.begin("third", "import").unwrap());
+    assert!(matches!(jobs.status().phase, Phase::Failed));
+}
+
+#[test]
+fn content_digests_match_copies_but_preserve_revisions_and_dependency_boundaries() {
+    let directory = tempfile::tempdir().unwrap();
+    let first = directory.path().join("first.iso");
+    let copy = directory.path().join("copy.iso");
+    stable_file(&first, "identical content");
+    stable_file(&copy, "identical content");
+    let jobs = std::sync::Arc::new(super::jobs::Jobs::default());
+    let job = jobs.begin("fixture", "verification").unwrap();
+    let original = super::verification::digest(&[first.clone()], &job).unwrap();
+    assert_eq!(
+        original,
+        super::verification::digest(&[copy.clone()], &job).unwrap()
+    );
+    stable_file(&copy, "different revision");
+    assert_ne!(
+        original,
+        super::verification::digest(&[copy.clone()], &job).unwrap()
+    );
+    stable_file(&first, "ab");
+    stable_file(&copy, "c");
+    let grouped = super::verification::digest(&[first.clone(), copy.clone()], &job).unwrap();
+    stable_file(&first, "a");
+    stable_file(&copy, "bc");
+    assert_ne!(
+        grouped,
+        super::verification::digest(&[first, copy], &job).unwrap()
+    );
+    jobs.cancel();
+    assert!(super::verification::digest(&[directory.path().join("copy.iso")], &job).is_err());
+}
+
+fn test_optical_disc(media_type: &str) -> super::optical::Disc {
+    super::optical::Disc {
+        device: "/dev/sr-test-fixture".into(),
+        drive: "/org/freedesktop/UDisks2/drives/fixture".into(),
+        label: TEST_TITLE.into(),
+        media_detected_at: 42,
+        media_type: media_type.into(),
+        size_bytes: 4096,
+        audio_tracks: 0,
+    }
+}
+
+#[test]
+fn imports_choose_track_preserving_cd_reads_and_reject_encrypted_or_unknown_routes() {
+    use super::import::{self, Method};
+    assert_eq!(
+        import::method(&test_optical_disc("optical_cd"), "ps1").unwrap(),
+        Method::RawCd
+    );
+    assert_eq!(
+        import::method(&test_optical_disc("optical_dvd"), PS2_PLATFORM).unwrap(),
+        Method::DataImage
+    );
+    assert!(import::method(&test_optical_disc("optical_bd"), "ps3").is_err());
+    assert!(import::method(&test_optical_disc("optical_dvd"), "gamecube").is_err());
+    assert!(import::method(&test_optical_disc("optical_cd"), "unknown").is_err());
+}
+
+#[test]
+fn imports_require_an_existing_destination_inside_a_media_root_and_hide_staging() {
+    let root = tempfile::tempdir().unwrap();
+    let outside = tempfile::tempdir().unwrap();
+    let mut configuration = Configuration {
+        roots: vec![root.path().into()],
+        import_directory: Some(outside.path().into()),
+        ..Configuration::default()
+    };
+    assert!(super::import::destination(&configuration).is_err());
+    configuration.import_directory = Some(root.path().into());
+    assert_eq!(
+        super::import::destination(&configuration).unwrap(),
+        root.path().canonicalize().unwrap()
+    );
+    let staging = root
+        .path()
+        .join(format!("{}fixture", media::IMPORT_STAGING_PREFIX));
+    std::fs::create_dir(&staging).unwrap();
+    stable_file(&staging.join("partial.iso"), "incomplete");
+    assert!(media::candidates(&[root.path().into()]).0.is_empty());
+    assert!(super::import::available_space(root.path()).unwrap() > 0);
+}
+
+#[test]
+fn reader_cancellation_reaps_the_started_tool_and_reports_failure() {
+    use std::os::unix::fs::PermissionsExt;
+    let directory = tempfile::tempdir().unwrap();
+    let program = directory.path().join("reader");
+    std::fs::write(&program, "#!/bin/sh\nexec /usr/bin/sleep 10\n").unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o700)).unwrap();
+    let jobs = std::sync::Arc::new(super::jobs::Jobs::default());
+    let job = jobs.begin("fixture", "import").unwrap();
+    let cancellation = jobs.clone();
+    let thread = std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(50));
+        cancellation.cancel();
+    });
+    let started = std::time::Instant::now();
+    let result = super::import::run_reader(
+        program.to_str().unwrap(),
+        &[],
+        directory.path(),
+        &directory.path().join("disc.iso"),
+        None,
+        &job,
+    );
+    thread.join().unwrap();
+    assert!(result.unwrap_err().contains("cancelled"));
+    assert!(started.elapsed() < Duration::from_secs(2));
+    job.finish(Err("cancelled".into()));
+}
+
+#[test]
+fn real_ddrescue_preserves_file_bytes_and_validates_completion_map() {
+    if !PathBuf::from("/usr/bin/ddrescue").exists()
+        || !PathBuf::from("/usr/bin/ddrescuelog").exists()
+    {
+        return;
+    }
+    let source_directory = tempfile::tempdir().unwrap();
+    let output_directory = tempfile::tempdir().unwrap();
+    let source = source_directory.path().join("fixture.iso");
+    let payload = vec![0x5a; 8192];
+    std::fs::write(&source, &payload).unwrap();
+    let mut disc = test_optical_disc("optical_dvd");
+    disc.device = source;
+    disc.size_bytes = payload.len() as u64;
+    let jobs = std::sync::Arc::new(super::jobs::Jobs::default());
+    let job = jobs.begin("fixture", "import").unwrap();
+    let imported = super::import::read_disc(
+        &disc,
+        super::import::Method::DataImage,
+        output_directory.path(),
+        &job,
+    )
+    .unwrap();
+    assert_eq!(std::fs::read(imported).unwrap(), payload);
+    assert!(output_directory.path().join("disc.map").exists());
+}
+
+#[test]
+fn real_toc2cue_preserves_data_and_converts_audio_endianness() {
+    let program =
+        std::env::var("TOC2CUE_TEST_PROGRAM").unwrap_or_else(|_| "/usr/bin/toc2cue".into());
+    if !PathBuf::from(&program).exists() {
+        return;
+    }
+    const RAW_CD_SECTOR_BYTES: usize = 2352;
+    let directory = tempfile::tempdir().unwrap();
+    let mut payload = vec![0x5a; RAW_CD_SECTOR_BYTES];
+    for _ in 0..RAW_CD_SECTOR_BYTES / 2 {
+        payload.extend([0x12, 0x34]);
+    }
+    std::fs::write(directory.path().join("raw-disc.bin"), &payload).unwrap();
+    std::fs::write(directory.path().join("disc.toc"), "CD_ROM_XA\nTRACK MODE2_RAW\nDATAFILE \"raw-disc.bin\" 00:00:01\nTRACK AUDIO\nDATAFILE \"raw-disc.bin\" #2352 00:00:01\n").unwrap();
+    let jobs = std::sync::Arc::new(super::jobs::Jobs::default());
+    let job = jobs.begin("fixture", "import").unwrap();
+    let cue = super::import::convert_cd(&program, directory.path(), &job).unwrap();
+    let inspected = media::inspect(&cue, directory.path()).unwrap();
+    assert_eq!(
+        inspected.dependencies,
+        vec![directory.path().join("disc.bin")]
+    );
+    let converted = std::fs::read(directory.path().join("disc.bin")).unwrap();
+    assert_eq!(
+        &converted[..RAW_CD_SECTOR_BYTES],
+        &payload[..RAW_CD_SECTOR_BYTES]
+    );
+    assert_eq!(
+        &converted[RAW_CD_SECTOR_BYTES..RAW_CD_SECTOR_BYTES + 2],
+        &[0x34, 0x12]
+    );
+    assert!(!directory.path().join("raw-disc.bin").exists());
+}
+
+#[test]
+fn ps2_cd_import_uses_logical_iso_only_when_no_audio_tracks_are_reported() {
+    let mut disc = test_optical_disc("optical_cd");
+    assert_eq!(
+        super::import::method(&disc, PS2_PLATFORM).unwrap(),
+        super::import::Method::DataImage
+    );
+    disc.audio_tracks = 1;
+    assert!(super::import::method(&disc, PS2_PLATFORM).is_err());
+}
+
+#[test]
+fn raw_cd_routes_use_real_catalogue_identifiers() {
+    for identifier in ["ps1", "segacd", "saturn", "pcenginecd", "3do"] {
+        assert!(catalog::platform(identifier).is_some());
+        assert_eq!(
+            super::import::method(&test_optical_disc("optical_cd"), identifier).unwrap(),
+            super::import::Method::RawCd
+        );
+    }
+}

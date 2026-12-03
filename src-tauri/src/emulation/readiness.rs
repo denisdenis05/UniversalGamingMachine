@@ -28,22 +28,31 @@ pub fn reports(configuration: &Configuration) -> Vec<Report> {
                 .as_ref()
                 .filter(|_| executable && engine.enabled)
                 .map(|arguments| {
-                    tool::output(
+                    tool::output_with_environment(
                         &engine.program,
                         arguments,
                         Duration::from_secs(VERSION_TIMEOUT_SECONDS),
+                        &engine.environment,
                     )
                 });
+            let mut required_files = engine.requires.clone();
+            if let Some(core) = engine
+                .arguments
+                .windows(2)
+                .find(|arguments| arguments[0] == "-L")
+                .map(|arguments| &arguments[1])
+            {
+                required_files.push(core.into());
+            }
             Report {
                 platform: platform.id.into(),
                 label: platform.label.into(),
                 program: engine.program.clone(),
                 enabled: engine.enabled,
                 executable,
-                missing_requirements: engine
-                    .requires
+                missing_requirements: required_files
                     .iter()
-                    .filter(|path| !path.is_file())
+                    .filter(|path| !path.exists())
                     .map(|path| path.display().to_string())
                     .collect(),
                 version: version

@@ -2,10 +2,13 @@ pub mod catalog;
 pub mod configuration;
 pub mod detector;
 pub mod discovery;
+mod import;
+mod jobs;
 mod media;
 mod optical;
 pub mod readiness;
 mod tool;
+mod verification;
 
 use discovery::{Game, Snapshot};
 use notify::{RecursiveMode, Watcher};
@@ -193,6 +196,68 @@ fn validate_file(game: &Game, configuration: &configuration::Configuration) -> R
     Ok(())
 }
 #[tauri::command]
+pub async fn emulation_readiness() -> Result<Vec<readiness::Report>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        configuration::load().map(|configuration| readiness::reports(&configuration))
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+#[tauri::command]
+pub async fn emulation_import(id: String, application: tauri::AppHandle) -> Result<(), String> {
+    focused(&application)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let game = current(&id)?;
+        let disc = game.disc.ok_or("This entry is not a physical disc")?;
+        let platform = game
+            .platform
+            .ok_or("Identify the physical disc before importing")?;
+        let configuration = configuration::load()?;
+        import::method(&disc, &platform)?;
+        import::destination(&configuration)?;
+        if !optical::list()?.iter().any(|current| current == &disc) {
+            return Err("Disc is no longer available".into());
+        }
+        let job = jobs::shared().begin(&id, "disc import")?;
+        std::thread::spawn(move || {
+            let result = import::import(&disc, &platform, &configuration, &job);
+            job.finish(result);
+        });
+        Ok(())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+#[tauri::command]
+pub fn emulation_job_status() -> jobs::Status {
+    jobs::shared().status()
+}
+#[tauri::command]
+pub fn emulation_job_cancel(application: tauri::AppHandle) -> Result<(), String> {
+    focused(&application)?;
+    jobs::shared().cancel();
+    Ok(())
+}
+#[tauri::command]
+pub async fn emulation_verify(id: String, application: tauri::AppHandle) -> Result<(), String> {
+    focused(&application)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        let game = current(&id)?;
+        if game.optical {
+            return Err("Import the disc before verifying its stored image".into());
+        }
+        validate_file(&game, &configuration::load()?)?;
+        let job = jobs::shared().begin(&id, "verification")?;
+        std::thread::spawn(move || {
+            let result = verification::verify(&game, &job);
+            job.finish(result);
+        });
+        Ok(())
+    })
+    .await
+    .map_err(|error| error.to_string())?
+}
+#[tauri::command]
 pub fn emulation_refresh() {
     refresh();
 }
@@ -223,6 +288,10 @@ pub async fn emulation_eject(id: String, application: tauri::AppHandle) -> Resul
     focused(&application)?;
     tauri::async_runtime::spawn_blocking(move || {
         let _action = ACTION.lock().map_err(|_| "Media action unavailable")?;
+        let job = jobs::shared().status();
+        if matches!(job.phase, jobs::Phase::Running) && job.entry == id {
+            return Err("Cancel the media operation before ejecting".into());
+        }
         let game = current(&id)?;
         let expected = game.disc.ok_or("This entry is not a physical disc")?;
         let disc = optical::list()?
@@ -253,6 +322,12 @@ pub async fn launch(identifier: String, application: tauri::AppHandle) -> Result
         let game = current(&identifier)?;
         let configuration = configuration::load()?;
         if game.optical {
+            let job = jobs::shared().status();
+            if matches!(job.phase, jobs::Phase::Running) && job.entry == game.id {
+                return Err(
+                    "Wait for the disc import to finish or cancel it before playing".into(),
+                );
+            }
             let expected = game.disc.as_ref().ok_or("Missing optical drive")?;
             if !optical::list()?.iter().any(|disc| disc == expected) {
                 return Err("Disc is no longer available".into());

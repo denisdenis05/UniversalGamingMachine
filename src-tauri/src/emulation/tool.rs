@@ -9,10 +9,24 @@ const MAXIMUM_OUTPUT_BYTES: u64 = 262_144;
 const ERROR_OUTPUT_CHARACTERS: usize = 400;
 
 pub fn output(program: &str, arguments: &[String], timeout: Duration) -> Result<String, String> {
+    output_with_environment(
+        program,
+        arguments,
+        timeout,
+        &std::collections::BTreeMap::new(),
+    )
+}
+pub fn output_with_environment(
+    program: &str,
+    arguments: &[String],
+    timeout: Duration,
+    environment: &std::collections::BTreeMap<String, String>,
+) -> Result<String, String> {
     let mut standard_output = tempfile::tempfile().map_err(|error| error.to_string())?;
     let mut standard_error = tempfile::tempfile().map_err(|error| error.to_string())?;
     let mut child = Command::new(program)
         .args(arguments)
+        .envs(environment)
         .env("LC_ALL", "C")
         .stdin(Stdio::null())
         .stdout(

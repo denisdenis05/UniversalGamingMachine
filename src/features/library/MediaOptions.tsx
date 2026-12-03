@@ -10,6 +10,8 @@ import { Glyph } from "../../components/Glyph";
 import type { Action } from "../../input/policy";
 import {
   identifyMedia,
+  verifyMedia,
+  importMedia,
   ejectMedia,
   emulatorPlatforms,
   type EmulatorPlatform,
@@ -26,11 +28,13 @@ export function MediaOptions({
   onClose,
   onError,
   onChanged,
+  onOperationStarted,
 }: {
   entry: LibraryEntry;
   onClose: () => void;
   onError: (message: string) => void;
   onChanged: () => void;
+  onOperationStarted: () => void;
 }) {
   const { ref: containerReference, focusKey } = useFocusable({
     focusKey: DIALOG_FOCUS_KEY,
@@ -41,8 +45,8 @@ export function MediaOptions({
   const [page, setPage] = useState(0);
   const [busy, setBusy] = useState(false);
   const operation = useRef(false);
-  const callbacks = useRef({ onClose, onError, onChanged });
-  callbacks.current = { onClose, onError, onChanged };
+  const callbacks = useRef({ onClose, onError, onChanged, onOperationStarted });
+  callbacks.current = { onClose, onError, onChanged, onOperationStarted };
   useEffect(() => {
     let disposed = false;
     void emulatorPlatforms()
@@ -75,7 +79,10 @@ export function MediaOptions({
   useEffect(() => {
     setFocus(BACK_FOCUS_KEY);
   }, [choosing, page]);
-  const perform = async (operationFunction: () => Promise<void>) => {
+  const perform = async (
+    operationFunction: () => Promise<void>,
+    background = false,
+  ) => {
     if (operation.current) return;
     operation.current = true;
     setBusy(true);
@@ -83,6 +90,7 @@ export function MediaOptions({
       await operationFunction();
       callbacks.current.onChanged();
       callbacks.current.onClose();
+      if (background) callbacks.current.onOperationStarted();
     } catch (error) {
       callbacks.current.onClose();
       callbacks.current.onError(String(error));
@@ -168,16 +176,38 @@ export function MediaOptions({
                 {entry.unavailable_reason ?? entry.evidence}
               </p>
               {entry.optical ? (
-                <Focusable
-                  id="media-eject"
-                  className="library-action"
-                  disabled={busy}
-                  onActivate={() => void perform(() => ejectMedia(entry.id))}
-                >
-                  Eject disc
-                </Focusable>
+                <>
+                  <Focusable
+                    id="media-import"
+                    className="library-action"
+                    disabled={busy}
+                    onActivate={() =>
+                      void perform(() => importMedia(entry.id), true)
+                    }
+                  >
+                    Import disc to storage
+                  </Focusable>
+                  <Focusable
+                    id="media-eject"
+                    className="library-action"
+                    disabled={busy}
+                    onActivate={() => void perform(() => ejectMedia(entry.id))}
+                  >
+                    Eject disc
+                  </Focusable>
+                </>
               ) : (
                 <>
+                  <Focusable
+                    id="media-verify"
+                    className="library-action"
+                    disabled={busy}
+                    onActivate={() =>
+                      void perform(() => verifyMedia(entry.id), true)
+                    }
+                  >
+                    Verify media / find identical copies
+                  </Focusable>
                   <Focusable
                     id="media-identify"
                     className="library-action"

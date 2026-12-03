@@ -24,6 +24,9 @@ pub struct Fingerprint {
     files: Vec<(PathBuf, u64, u128)>,
 }
 impl Fingerprint {
+    pub fn paths(&self) -> Vec<PathBuf> {
+        self.files.iter().map(|(path, _, _)| path.clone()).collect()
+    }
     pub fn read(paths: &[PathBuf]) -> Result<Self, String> {
         let mut files = Vec::new();
         for path in paths {

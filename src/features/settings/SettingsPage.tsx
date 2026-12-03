@@ -9,6 +9,7 @@ import {
   type SettingsSnapshot,
   type WifiNetwork,
 } from "./api";
+import { EmulatorSettings } from "./EmulatorSettings";
 import { PasswordKeyboard } from "./PasswordKeyboard";
 import styles from "./Settings.module.css";
 export function SettingsPage({
@@ -18,9 +19,9 @@ export function SettingsPage({
   config: Configuration;
   controllers: ControllerStatus;
 }) {
-  const [section, setSection] = useState<"wifi" | "bluetooth" | "about">(
-    "wifi",
-  );
+  const [section, setSection] = useState<
+    "wifi" | "bluetooth" | "emulators" | "about"
+  >("wifi");
   const [data, setData] = useState<SettingsSnapshot | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
@@ -111,6 +112,7 @@ export function SettingsPage({
             [
               ["wifi", "Wi-Fi"],
               ["bluetooth", "Bluetooth"],
+              ["emulators", "Emulators"],
               ["about", "About"],
             ] as const
           ).map(([id, label]) => (
@@ -282,6 +284,7 @@ export function SettingsPage({
               )}
             </>
           )}
+          {section === "emulators" && <EmulatorSettings />}
           {section === "about" && (
             <>
               <h2>Your console</h2>

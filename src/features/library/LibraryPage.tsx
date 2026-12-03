@@ -9,14 +9,18 @@ import {
   libraryLaunch,
   libraryList,
   refreshMedia,
+  mediaJobStatus,
+  type MediaJob,
   type LibraryEntry,
   type LibrarySnapshot,
 } from "./api";
 import { subscribe } from "../../backend";
+import { MediaJobDialog } from "./MediaJobDialog";
 import { MediaOptions } from "./MediaOptions";
 import type { Action } from "../../input/policy";
 import "./library.css";
 const PAGE_SIZE = 6;
+const MEDIA_JOB_POLL_MILLISECONDS = 500;
 export function LibraryPage({
   names,
   onError,
@@ -31,6 +35,8 @@ export function LibraryPage({
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
   const [selectedMedia, setSelectedMedia] = useState<LibraryEntry | null>(null);
+  const [job, setJob] = useState<MediaJob | null>(null);
+  const [showJob, setShowJob] = useState(false);
   const [opening, setOpening] = useState<string | null>(null);
   const alive = useRef(true);
   const reportError = useRef(onError);
@@ -54,6 +60,22 @@ export function LibraryPage({
     } finally {
       if (alive.current) setLoading(false);
     }
+  }, []);
+  useEffect(() => {
+    let disposed = false;
+    const update = () => {
+      void mediaJobStatus()
+        .then((next) => {
+          if (!disposed) setJob(next);
+        })
+        .catch(() => {});
+    };
+    update();
+    const interval = window.setInterval(update, MEDIA_JOB_POLL_MILLISECONDS);
+    return () => {
+      disposed = true;
+      window.clearInterval(interval);
+    };
   }, []);
   useEffect(() => {
     alive.current = true;
@@ -83,7 +105,7 @@ export function LibraryPage({
   useEffect(() => {
     const pageChanged = previousPage.current !== page;
     previousPage.current = page;
-    if (loading || selectedMedia) return;
+    if (loading || selectedMedia || showJob) return;
     const activeElement = document.activeElement as HTMLElement | null;
     if (
       !pageChanged &&
@@ -96,7 +118,7 @@ export function LibraryPage({
         ? `library-${library.entries[page * PAGE_SIZE].id}`
         : "library-refresh",
     );
-  }, [loading, page, library, selectedMedia]);
+  }, [loading, page, library, selectedMedia, showJob]);
   const open = async (id: string) => {
     if (launching.current) return;
     launching.current = true;
@@ -112,7 +134,11 @@ export function LibraryPage({
   };
   useEffect(() => {
     const action = (event: Event) => {
-      if (selectedMedia || (event as CustomEvent<Action>).detail !== "options")
+      if (
+        showJob ||
+        selectedMedia ||
+        (event as CustomEvent<Action>).detail !== "options"
+      )
         return;
       const focus = getCurrentFocusKey();
       const entry = library.entries.find(
@@ -125,7 +151,7 @@ export function LibraryPage({
     };
     window.addEventListener("console-action", action);
     return () => window.removeEventListener("console-action", action);
-  }, [library, selectedMedia]);
+  }, [library, selectedMedia, showJob]);
   const closeMedia = () => {
     const identifier = selectedMedia?.id;
     setSelectedMedia(null);
@@ -139,11 +165,27 @@ export function LibraryPage({
   const pages = Math.ceil(library.entries.length / PAGE_SIZE);
   return (
     <div className="library-page">
+      {showJob && job && (
+        <MediaJobDialog
+          job={job}
+          onError={onError}
+          onClose={() => {
+            setShowJob(false);
+            requestAnimationFrame(() => setFocus("library-job"));
+          }}
+        />
+      )}
       {selectedMedia && (
         <MediaOptions
           entry={selectedMedia}
           onClose={closeMedia}
           onError={onError}
+          onOperationStarted={() => {
+            void mediaJobStatus().then((next) => {
+              setJob(next);
+              setShowJob(!!next);
+            });
+          }}
           onChanged={() => {
             void refreshMedia();
           }}
@@ -166,8 +208,28 @@ export function LibraryPage({
           Refresh
         </Focusable>
       </div>
+      {job && job.phase !== "idle" && (
+        <Focusable
+          id="library-job"
+          className="library-action media-job-summary"
+          disabled={!!selectedMedia || showJob}
+          onActivate={() => setShowJob(true)}
+        >
+          {job.operation} · {job.phase} · View progress
+        </Focusable>
+      )}
       {library.diagnostics && library.diagnostics.length > 0 && (
         <p className="library-diagnostics" role="status">
+          {job && job.phase !== "idle" && (
+            <Focusable
+              id="library-job"
+              className="library-action media-job-summary"
+              disabled={!!selectedMedia || showJob}
+              onActivate={() => setShowJob(true)}
+            >
+              {job.operation} · {job.phase} · View progress
+            </Focusable>
+          )}
           {library.diagnostics[0]}
         </p>
       )}
@@ -202,7 +264,7 @@ export function LibraryPage({
                   key={entry.id}
                   id={`library-${entry.id}`}
                   className={`library-game ${entry.available ? "" : "library-unavailable"}`}
-                  disabled={!!opening || !!selectedMedia}
+                  disabled={!!opening || !!selectedMedia || showJob}
                   onActivate={() =>
                     !entry.platform && entry.platform_label && !entry.optical
                       ? setSelectedMedia(entry)
