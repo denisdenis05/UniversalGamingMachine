@@ -16,10 +16,11 @@ Current executable behavior and test evidence are in [PROGRESS.md](PROGRESS.md).
 - [ ] Expand the representative detection corpus: rpcli adapter is implemented but only its source/schema and mocked output were verified; real isoinfo PS2 fixture passes. Compare Aaru and format-specific readers only where needed.
 - [x] Add user-configured import folders, initial scans and existing filesystem-watch integration. Detect completed downloads/copies and reconcile missed events; do not download games.
 - [x] Recognize console and media contents rather than guess from extension. Add high-confidence games automatically; provide controller-accessible identification/override for ambiguous content.
-- [ ] Extend existing CUE/GDI/M3U and PS3-folder grouping to split images, cross-platform playlist validation and content-level deduplication; preserve region/revision distinctions.
-- [ ] Show platform and actual execution engine, availability and actionable readiness errors. Preserve Steam Denis/Ale labels through existing runtime configuration rather than hardcoding names.
+- [x] Validate every playlist disc, group consecutive split-WBFS parts and report identical verified file sets while preserving entries/revisions. Other split formats and automatic deduplication need further integration.
+- [x] Show platform and actual execution engine, availability and actionable readiness errors. Preserve Steam Denis/Ale labels through existing runtime configuration rather than hardcoding names.
 - [x] Launch the identified game directly in its configured emulator on Cross. Keep trusted native arguments, focus gating and Sway integration; no ordinary emulator UI navigation should be necessary after setup.
-- [ ] Add backend availability/version checks, user-provided firmware readiness, controller presets, saves, per-game override and return-to-shell/error handling.
+- [x] Add backend availability/opt-in version checks, configured firmware/core requirements, per-game engine overrides and return-to-shell/error handling.
+- [ ] Validate backend-specific controller presets and saves on actual emulators; retain each emulator's existing configuration.
 - [ ] Add identification regression fixtures and each platform's launch/readiness tests. Record actual hardware checks independently of mocked command success.
 
 ### Rollout order
@@ -45,7 +46,8 @@ Use the research matrix for preferred engines, alternatives and limitations. A p
 - [ ] Validate implemented UDisks2 optical enumeration/reconciliation and eject on hardware; raw-disc access and any mount workflow still need dedicated-session verification.
 - [ ] Insert disc → identify → show available Library title → Cross → appropriate emulator. Preserve local saves; removing media must update availability without terminating unrelated applications.
 - [ ] Provide controller-accessible Play from disc, Import to storage, Eject and disc-swap/cancel flows as supported. Distinguish direct reading from full-image import.
-- [ ] Evaluate existing dumping tools, image verification and optional local import. Preserve CD audio/track information and expose progress, cancellation, space and read errors.
+- [x] Integrate ddrescue/ddrescuelog and cdrdao/toc2cue for supported logical/raw imports, with staging, progress, cancellation, storage checks and audio byte-order conversion.
+- [ ] Validate these import routes on real media/drives; add supported specialized dumping tools for other platforms.
 - [ ] Investigate specialized GameCube/Wii drive dumping from Dolphin's current documentation. Do not equate special-drive dumping with proven direct streaming or assume all PC drives work.
 - [ ] Keep other proprietary/encrypted media explicitly unavailable for direct play until a documented, tested backend/drive route exists.
 - [ ] Run physical-media tests: mixed-mode/audio tracks, long seeks, damaged disc, eject while reading, wrong/same-disc reinsertion, multi-disc swap, suspend and USB-drive removal. Document supported drive models.
@@ -54,4 +56,9 @@ No SSH, installation, firmware flashing, automatic downloads or deployment is au
 
 ## Implemented emulator integration checkpoint
 
-The native catalogue, emulator configuration, content detection, folder discovery, grouped media, controller platform overrides, native launching and UDisks2 optical/eject path are implemented. Read [setup and actual limits](docs/emulators.md). There are 51 configurable platform profiles/families; experimental and machine-specific presets require explicit configuration. They are not certified game compatibility. Physical-disc prototypes, per-backend validation, disc import/caching, broader format fixtures, metadata and additional setup workflows remain unchecked above.
+The native catalogue, emulator configuration, content detection, folder discovery, grouped media, controller platform overrides, native launching and UDisks2 optical/eject path are implemented. Read [setup and actual limits](docs/emulators.md). There are 51 configurable platform profiles/families; experimental and machine-specific presets require explicit configuration. They are not certified game compatibility. Physical-disc prototypes, per-backend validation, physical disc importing, transparent caching, broader format fixtures and metadata remain hardware/additional feature work. Controller import jobs and stored-media verification now have local integration coverage.
+
+## Installation reproducibility
+
+- [x] Track project session files, machine profile, package list, generated runtime config and plan/stage/apply bootstrap; preserve existing runtime configuration and keep secrets out of Git.
+- [ ] Run the bootstrap on a fresh installed Arch machine and validate first boot, accounts, both Steam environments, radio services, emulator firmware/controllers and optical drive permissions. Staging is not proof of those hardware outcomes.

@@ -4,6 +4,8 @@ An independent, controller-first Linux gaming shell built with React, TypeScript
 
 The native binary and dedicated Sway session are implemented. The latest local changes include emulator discovery, Steam-exit recovery and connection settings; their target hardware/session integration still needs validation. The optional evsieve global home route has rumble and hidraw limitations; read [controller setup](docs/controllers.md) before enabling it. See [test results](docs/testing.md) for what was actually verified.
 
+For a fresh installed Arch system, use the reviewed [machine profile and bootstrap](docs/fresh-install.md). Plan/staging modes do not change the host; explicit apply installs the project-controlled setup. Credentials, firmware and external backends remain separate.
+
 ## Build on Arch Linux
 
 Install build prerequisites from Arch repositories:
@@ -75,9 +77,9 @@ Optional exact window matchers are shown in [config/config.toml](config/config.t
 
 ## Library and connection settings
 
-The Library reads your real launchers from `~/.config/gaming-console/library.toml`, with configured Steam source labels, availability checks, pagination and native launching. Start with [the empty template](config/library.toml); [Library setup](docs/library.md) explains the fields. It contains no sample games or automatic scanning.
+The Library reads your real launchers from `~/.config/gaming-console/library.toml`, with configured Steam source labels, availability checks, pagination and native launching. Start with [the empty template](config/library.toml); [Library setup](docs/library.md) explains the fields. The curated template contains no sample games; configured media folders are scanned separately.
 
-Settings offers Wi-Fi discovery/connection, Bluetooth discovery/pairing/connection and About. A controller keyboard enters Wi-Fi passwords. It uses existing **NetworkManager (`nmcli`)** and **BlueZ (`bluetoothctl`)**, with your normal active-session permissions. Missing services are reported; the app does not replace systemd-networkd or change service startup. See [connection prerequisites and limitations](docs/settings.md), including enterprise Wi-Fi and Bluetooth PIN/confirmation requirements.
+Settings offers Wi-Fi discovery/connection, Bluetooth discovery/pairing/connection, emulator readiness and About. A controller keyboard enters Wi-Fi passwords. It uses existing **NetworkManager (`nmcli`)** and **BlueZ (`bluetoothctl`)**, with your normal active-session permissions. Missing services are reported; the app does not replace systemd-networkd or change service startup. See [connection prerequisites and limitations](docs/settings.md), including enterprise Wi-Fi and Bluetooth PIN/confirmation requirements.
 
 On either Steam page, press **Options** (keyboard **F10**) for **Force close steam** and **Back**. A trusted per-launcher `[steam.force_close]` command must be configured; existing custom configuration is preserved and is not assigned an inferred process-kill action. The provided defaults close host Steam or the named isolated profile, respectively. See [Steam Options](docs/steam-options.md). Back is selected initially; Circle cancels. Closing the final window on the active Steam workspace returns to the shell through Sway window-event subscriptions; other running windows and games remain foregrounded. See [Steam-exit recovery](docs/steam-exit-recovery.md).
 
