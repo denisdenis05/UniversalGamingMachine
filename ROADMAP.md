@@ -62,3 +62,15 @@ The native catalogue, emulator configuration, content detection, folder discover
 
 - [x] Track project session files, machine profile, package list, generated runtime config and plan/stage/apply bootstrap; preserve existing runtime configuration and keep secrets out of Git.
 - [ ] Run the bootstrap on a fresh installed Arch machine and validate first boot, accounts, both Steam environments, radio services, emulator firmware/controllers and optical drive permissions. Staging is not proof of those hardware outcomes.
+
+
+## Persistent names, covers and media index
+
+Research and selected approach: [library metadata and cache findings](docs/library-metadata-research.md).
+
+- [x] Research serial-based PS2 names/covers, broader metadata providers and an embedded local database.
+- [ ] Persist current detection results and source/dependency fingerprints in SQLite; load cached rows on startup and keep Library opening free of file probes and network calls.
+- [ ] Replace frequent whole-root walks with changed-path updates and a bounded background reconciliation; exclude BIOS, saves, staging and application data.
+- [ ] Resolve PS2 release names using PCSX2's serial index and cache serial-matched artwork; support durable manual overrides and unknown homebrew.
+- [ ] Add optional authenticated wider-platform providers after obtaining this application's own credentials; hash once in the background where needed.
+- [ ] Test restart reuse, incremental invalidation, offline operation, failed-match backoff, moves, multi-disc dependencies, corruption recovery and optical identity changes.

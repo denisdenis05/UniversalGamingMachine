@@ -170,6 +170,7 @@ Additional deliverables:
 - [Technical dependency research, licenses and limitations](docs/technical-research.md)
 - [Controller mappings, global PS setup and physical acceptance checklist](docs/controllers.md)
 - [Emulator controller ports, multiplayer and persistent setup](docs/emulator-controllers.md)
+- [Research: game names, covers and persistent library caching](docs/library-metadata-research.md)
 - [Test results and known limitations](docs/testing.md)
 
 Original source is MIT licensed; third-party dependencies keep their own licenses. Inter is bundled under the SIL Open Font License in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). No Sony/Valve screenshots or artwork ship in the application.
