@@ -1,0 +1,3 @@
+preferred_devices = []
+disabled_backends = []
+ps2_multitap = "auto"

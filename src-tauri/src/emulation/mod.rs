@@ -1,5 +1,6 @@
 pub mod catalog;
 pub mod configuration;
+mod controller_preparation;
 pub mod detector;
 pub mod discovery;
 mod import;
@@ -366,8 +367,7 @@ pub async fn launch(identifier: String, application: tauri::AppHandle) -> Result
             .collect::<Vec<_>>();
         crate::sway::emulator_workspace()?;
         let program = engine.program_for(game.optical).to_string();
-        let result = std::process::Command::new(&program)
-            .args(arguments)
+        let result = controller_preparation::command(&program, &arguments)
             .envs(&engine.environment)
             .current_dir(dirs::home_dir().unwrap_or_else(|| Path::new("/").into()))
             .stdin(std::process::Stdio::null())

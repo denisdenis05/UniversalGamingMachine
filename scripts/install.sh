@@ -19,6 +19,8 @@ install -Dm755 "$repo/session/gaming-console-session" "$root/usr/local/bin/gamin
 for name in gaming-console-home gaming-console-start gaming-console-receive gaming-console-controller gaming-console-steam-profile gaming-console-close-steam; do
   install -Dm755 "$repo/session/$name" "$root/usr/local/libexec/$name"
 done
+install -Dm755 "$repo/scripts/emulator_input.py" "$root/usr/local/libexec/gaming-console-emulator-input"
+install -Dm644 "$repo/config/controllers.toml" "$root/usr/local/share/gaming-console/controllers.example.toml"
 install -Dm644 "$repo/session/sway.conf" "$root/usr/local/share/gaming-console/sway.conf"
 install -Dm644 "$repo/config/config.toml" "$root/usr/local/share/gaming-console/config.example.toml"
 install -Dm644 "$repo/config/library.toml" "$root/usr/local/share/gaming-console/library.example.toml"
