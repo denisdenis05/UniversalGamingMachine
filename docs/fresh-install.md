@@ -47,3 +47,7 @@ Steam 2 preparation is idempotent and uses the existing setup helper; existing h
 - Optical drive permissions/compatibility, real-game GPU selection and physical controller/boot acceptance.
 
 Configuration and application assets are reproducible from Git. The actual current PC's private state has not been backed up or certified reproducible. Staging tests exercise generated files and preservation behavior; actual package/service/container application and a fresh boot remain unverified on hardware.
+
+## Optional Wi-Fi alongside existing Ethernet
+
+The target update uses NetworkManager only for Wi-Fi and retains systemd-networkd for Ethernet. On an equivalent machine with systemd-resolved, install `networkmanager`, copy [config/networkmanager-wifi-only.conf](../config/networkmanager-wifi-only.conf) to `/etc/NetworkManager/conf.d/20-gaming-console-wifi-only.conf`, then enable NetworkManager deliberately. This is separate from bootstrap application because network ownership must match the installed system. Verify that Ethernet remains unmanaged by NetworkManager before relying on remote access. The configuration stores no network credentials.
